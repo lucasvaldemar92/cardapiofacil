@@ -1,0 +1,33 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+
+# Ambiente e segredos locais
+.env
+.env.*
+.trello-board
+
+# PDFs, imagens compartilhadas e backups locais
+*.pdf
+*.jpeg
+*.jpg
+last version/
+assets/qrcode_wifi.png
+
+# Planilhas, dados locais do cliente e HTMLs gerados
+*.csv
+*.tsv
+cardapio_data.json
+Cardapio_Arena_Juvenal_Imprimir.html
+sistema_cardapio.html
+cardapio-a3-frente-e-verso.html
+Iniciar_Sistema_Cardapio.bat
+
+# Sistema operacional e editores
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
