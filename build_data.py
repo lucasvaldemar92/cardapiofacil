@@ -89,17 +89,17 @@ data = {
         {"num": "22", "name": "Dog Alcatra Acebolado", "price": "R$ 35,00", "desc": "Pão, 2 salsicha, alcatra, cebola, alface, batata palha, maionese e ketchup"}
     ],
     "xdog_hamburguer": [
-        {"num": "23", "name": "X Dog Burguer", "price": "R$ 22,00", "desc": "Pão, hambúrguer 160gr, presunto, mussarela, alface, maionese e ketchup"},
-        {"num": "24", "name": "X Dog Salada", "price": "R$ 24,00", "desc": "Pão, hambúrguer 160gr, presunto, mussarela, tomate, alface, maionese e ketchup"},
-        {"num": "25", "name": "X Dog Egg", "price": "R$ 27,00", "desc": "Pão, hambúrguer 160gr, ovo, presunto, mussarela, alface, maionese e ketchup"},
-        {"num": "26", "name": "X Dog Frango", "price": "R$ 28,00", "desc": "Pão, hambúrguer 160gr, frango desfiado, presunto, mussarela, alface, maionese e ketchup"},
-        {"num": "27", "name": "X Dog Bacon", "price": "R$ 28,00", "desc": "Pão, hambúrguer 160gr, bacon, presunto, mussarela, alface, maionese e ketchup"},
-        {"num": "28", "name": "X Dog Calabresa", "price": "R$ 28,00", "desc": "Pão, hambúrguer 160gr, calabresa, presunto, mussarela, alface, maionese e ketchup"},
-        {"num": "29", "name": "X Dog Frango c/ Calabresa", "price": "R$ 28,00", "desc": "Pão, hambúrguer 160gr, frango, calabresa, presunto, mussarela, alface, maionese e ketchup"},
-        {"num": "30", "name": "X Dog Frango c/ Bacon", "price": "R$ 28,00", "desc": "Pão, hambúrguer 160gr, frango, bacon, presunto, mussarela, alface, maionese e ketchup"},
-        {"num": "31", "name": "X Dog Alcatra Acebolado", "price": "R$ 33,00", "desc": "Pão, hambúrguer 160gr, alcatra, cebola, presunto, mussarela, alface, maionese e ketchup"},
-        {"num": "32", "name": "X Dog Bacon c/ Calabresa", "price": "R$ 33,00", "desc": "Pão, hambúrguer 160gr, bacon, calabresa, presunto, mussarela, alface, maionese e ketchup"},
-        {"num": "33", "name": "X Dog Tudo", "price": "R$ 40,00", "desc": "Pão, hambúrguer 160gr, ovo, bacon, calabresa, frango, presunto, mussarela, alface, maionese e ketchup"}
+        {"num": "23", "name": "X Dog Burguer", "price": "R$ 22,00", "desc": "Pão, hambúrguer artesanal 160gr, presunto, mussarela, alface, maionese e ketchup"},
+        {"num": "24", "name": "X Dog Salada", "price": "R$ 24,00", "desc": "Pão, hambúrguer artesanal 160gr, presunto, mussarela, tomate, alface, maionese e ketchup"},
+        {"num": "25", "name": "X Dog Egg", "price": "R$ 27,00", "desc": "Pão, hambúrguer artesanal 160gr, ovo, presunto, mussarela, alface, maionese e ketchup"},
+        {"num": "26", "name": "X Dog Frango", "price": "R$ 28,00", "desc": "Pão, hambúrguer artesanal 160gr, frango desfiado, presunto, mussarela, alface, maionese e ketchup"},
+        {"num": "27", "name": "X Dog Bacon", "price": "R$ 28,00", "desc": "Pão, hambúrguer artesanal 160gr, bacon, presunto, mussarela, alface, maionese e ketchup"},
+        {"num": "28", "name": "X Dog Calabresa", "price": "R$ 28,00", "desc": "Pão, hambúrguer artesanal 160gr, calabresa, presunto, mussarela, alface, maionese e ketchup"},
+        {"num": "29", "name": "X Dog Frango c/ Calabresa", "price": "R$ 28,00", "desc": "Pão, hambúrguer artesanal 160gr, frango, calabresa, presunto, mussarela, alface, maionese e ketchup"},
+        {"num": "30", "name": "X Dog Frango c/ Bacon", "price": "R$ 28,00", "desc": "Pão, hambúrguer artesanal 160gr, frango, bacon, presunto, mussarela, alface, maionese e ketchup"},
+        {"num": "31", "name": "X Dog Alcatra Acebolado", "price": "R$ 33,00", "desc": "Pão, hambúrguer artesanal 160gr, alcatra, cebola, presunto, mussarela, alface, maionese e ketchup"},
+        {"num": "32", "name": "X Dog Bacon c/ Calabresa", "price": "R$ 33,00", "desc": "Pão, hambúrguer artesanal 160gr, bacon, calabresa, presunto, mussarela, alface, maionese e ketchup"},
+        {"num": "33", "name": "X Dog Tudo", "price": "R$ 40,00", "desc": "Pão, hambúrguer artesanal 160gr, ovo, bacon, calabresa, frango, presunto, mussarela, alface, maionese e ketchup"}
     ],
     "almoco": [
         {"name": "Buffet Livre", "price": "R$ 32,00"},

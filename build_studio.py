@@ -1999,7 +1999,7 @@ studio_html = """<!DOCTYPE html>
             <div class="menu-col-card">
               <div class="col-header">
                 <h2 class="col-title"><span class="band-marker"></span> X Dog Hambúrguer</h2>
-                <span class="col-count">Hambúrguer Artesanal 160g</span>
+                <span class="col-count">Burger 160g</span>
               </div>
               <div class="col-items">
                 ${STATE.xdog_hamburguer.map(renderItemBlock).join('')}
