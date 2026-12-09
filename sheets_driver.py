@@ -384,13 +384,15 @@ def fetch_tab_rows(sheet_id: str, tab_name: str) -> list[list[str]]:
 def _clean_ingredient_label(ing: str) -> str:
     """Transforma nomes técnicos da ficha técnica em descrição limpa para o cardápio."""
     s = ing.strip()
+    if s.startswith("↳"):
+        return ""
     low = _norm(s)
     if any(k in low for k in ["papel_acoplado", "saco_kraft", "rateio", "embalagem", "sacola", "pote_plastico", "soma_direta"]):
         return ""
     if "pao" in low:
         return "Pão"
     if "hamburguer" in low:
-        return "hambúrguer"
+        return "hambúrguer artesanal 160gr" if "160" in low else "hambúrguer artesanal"
     if "queijo" in low or "mussarela" in low:
         return "queijo"
     if "maionese" in low:
@@ -416,6 +418,328 @@ def _clean_ingredient_label(ing: str) -> str:
     # Remove parênteses técnicos
     s = re.sub(r"\([^)]*\)", "", s).strip()
     return s
+
+
+# ==============================================================================
+# FILTRO DE PUBLICAÇÃO VIA COLUNA "Cardápio" (ESPECIFICAÇÃO OFICIAL)
+# ==============================================================================
+def normalize_cardapio_flag(val) -> str:
+    """Normaliza o valor da célula da coluna Cardápio."""
+    return str(val or "").strip().lower()
+
+
+def is_item_ativo_no_cardapio(val) -> bool:
+    """Retorna True SOMENTE SE a coluna Cardápio estiver marcada como 'Sim'."""
+    return normalize_cardapio_flag(val) == "sim"
+
+
+def find_cardapio_header(rows: list[list[str]]) -> tuple[int, int]:
+    """
+    Localiza dinamicamente a linha de cabeçalho procurando pela célula com texto
+    exato 'Cardápio' (case-insensitive, com .strip(), aceitando também sem acento).
+    Retorna (header_row_index, col_cardapio_index).
+    """
+    for r_idx, row in enumerate(rows[:15]):
+        for c_idx, cell in enumerate(row):
+            txt = str(cell or "").strip().lower()
+            if txt in ("cardápio", "cardapio"):
+                return r_idx, c_idx
+    raise ValueError('Coluna "Cardápio" não encontrada na aba.')
+
+
+def _find_header_col(headers: list[str], candidates: list[str], exclude: list[str] | None = None, fallback: int = -1) -> int:
+    """Encontra o índice da primeira coluna de cabeçalho que casa com algum candidato, excluindo termos indesejados."""
+    exclude = exclude or []
+    norm_headers = [_norm(h) for h in headers]
+    for cand in candidates:
+        nc = _norm(cand)
+        for idx, nh in enumerate(norm_headers):
+            if not nh:
+                continue
+            if any(_norm(ex) in nh for ex in exclude):
+                continue
+            if nc == nh or nc in nh:
+                return idx
+    return fallback
+
+
+def _extract_sort_key(num_str: str, original_idx: int) -> tuple[int, int, int]:
+    """Chave de ordenação crescente por Nº Cardápio numérico (preservando ordem para não numéricos)."""
+    s = str(num_str or "").strip()
+    if s.isdigit():
+        return (0, int(s), original_idx)
+    m = re.search(r"(\d+)", s)
+    if m:
+        return (1, int(m.group(1)), original_idx)
+    return (2, 0, original_idx)
+
+
+def _split_combo_name_and_desc(raw_name: str) -> tuple[str, str]:
+    """Separa 'COMBO X-BURGUER (X-Burguer + Batata 150g + Refri Lata)' em (nome, descrição)."""
+    s = raw_name.strip()
+    m = re.match(r"^([^(]+?)\s*\((.+)\)\s*$", s)
+    if m:
+        return m.group(1).strip(), m.group(2).strip()
+    return s, ""
+
+
+def _is_ficha_mae_or_footer_row(row: list[str]) -> bool:
+    """Detecta início do bloco inferior 'FICHA TÉCNICA MÃE' ou rodapés consolidados."""
+    joined = " ".join(_norm(c) for c in row[:4] if str(c or "").strip())
+    if not joined:
+        return False
+    return any(
+        marker in joined
+        for marker in (
+            "ficha_tecnica_mae",
+            "ingrediente_insumo_homologado",
+            "total_consolidado_da_batelada",
+            "diretrizes_tecnicas",
+        )
+    )
+
+
+def parse_filtered_tab_rows(
+    rows: list[list[str]],
+    *,
+    include_ingredients: bool = False,
+    stop_on_ficha_mae: bool = False,
+    split_combo_desc: bool = False,
+) -> list[dict]:
+    """
+    Filtra e extrai os itens publicados no cardápio de uma aba usando a coluna 'Cardápio'.
+
+    Regras aplicadas:
+    - Detecta dinamicamente o cabeçalho 'Cardápio' (levanta ValueError se ausente).
+    - Inclui SOMENTE itens principais com Cardápio === 'sim'.
+    - Descarta itens com 'não'/'nao' e todas as suas sublinhas subsequentes.
+    - Ignora linhas com Cardápio vazio que não pertencem a um item principal ativo
+      (ex: médias, totais gerais, KPIs, Ficha Técnica Mãe, sublinhas ↳).
+    - Usa exclusivamente a coluna de Preço Venda Balcão (nunca Preço Sugerido iFood).
+    - Ordena os itens aprovados pelo Nº Cardápio em ordem crescente (quando numérico).
+    """
+    header_row_idx, col_cardapio = find_cardapio_header(rows)
+    headers = [str(h or "").strip() for h in rows[header_row_idx]]
+
+    col_num = _find_header_col(
+        headers,
+        ["nº cardápio", "n cardapio", "numero", "código", "cod"],
+        exclude=["ifood"],
+        fallback=-1,
+    )
+    # Evita confundir a própria coluna "Cardápio" com "Nº Cardápio"
+    if col_num == col_cardapio:
+        col_num = -1
+
+    col_name = _find_header_col(
+        headers,
+        [
+            "item / prato",
+            "item / produto",
+            "produto / bebida",
+            "nome do combo",
+            "adicional / insumo",
+            "adicional",
+            "item",
+            "produto",
+        ],
+        exclude=["ingrediente", "insumo operacional", "ifood"],
+        fallback=1 if col_num == 0 else 0,
+    )
+    col_ing = _find_header_col(
+        headers,
+        ["ingrediente / insumo operacional", "ingrediente", "insumo operacional"],
+        exclude=["adicional"],
+        fallback=-1,
+    )
+    col_price = _find_header_col(
+        headers,
+        [
+            "preço venda combo balcão",
+            "preço venda balcão",
+            "preço balcão",
+            "preço venda",
+        ],
+        exclude=["ifood", "sugerido", "custo"],
+        fallback=-1,
+    )
+
+    if col_price == -1:
+        raise ValueError("Coluna de Preço Venda Balcão não encontrada na aba.")
+
+    itens_aprovados: list[dict] = []
+    item_atual_ativo: dict | None = None
+
+    def get_cell(row: list[str], idx: int) -> str:
+        if idx < 0 or idx >= len(row):
+            return ""
+        return str(row[idx] or "").strip()
+
+    for idx_offset, row in enumerate(rows[header_row_idx + 1 :]):
+        if not row or all(not str(c or "").strip() for c in row):
+            continue
+
+        if stop_on_ficha_mae and _is_ficha_mae_or_footer_row(row):
+            item_atual_ativo = None
+            break
+
+        flag = normalize_cardapio_flag(get_cell(row, col_cardapio))
+        c_num = get_cell(row, col_num)
+        c_name = get_cell(row, col_name)
+        c_price = get_cell(row, col_price)
+        c_ing = get_cell(row, col_ing)
+
+        # Nunca renderiza sublinhas marcadas com ↳ como item principal
+        is_arrow_subrow = c_name.startswith("↳") or c_ing.startswith("↳")
+
+        if flag == "sim":
+            if not c_name or is_arrow_subrow:
+                item_atual_ativo = None
+                continue
+
+            item_name = c_name
+            item_desc = ""
+            if split_combo_desc:
+                item_name, item_desc = _split_combo_name_and_desc(c_name)
+
+            new_item = {
+                "num": c_num,
+                "name": item_name,
+                "price": format_price(c_price) if c_price else "",
+                "desc": item_desc,
+                "ingredients": [],
+                "_order": idx_offset,
+            }
+
+            if include_ingredients and c_ing and not c_ing.startswith("↳"):
+                lbl = _clean_ingredient_label(c_ing)
+                if lbl:
+                    new_item["ingredients"].append(lbl)
+
+            if new_item["price"]:
+                # Formato linha única (Bebidas, Adicionais, ou Combos em linha única)
+                if include_ingredients and new_item["ingredients"] and not new_item["desc"]:
+                    new_item["desc"] = ", ".join(new_item["ingredients"])
+                itens_aprovados.append(new_item)
+                # Não coleta sublinhas ↳ para itens que já têm preço na linha principal
+                item_atual_ativo = None
+            else:
+                # Formato Ficha Técnica: aguarda sublinhas e linha TOTAL: com o preço balcão
+                item_atual_ativo = new_item
+
+        elif flag in ("não", "nao"):
+            # Item principal bloqueado (ex: exclusivo iFood) -> descarta item e suas sublinhas
+            item_atual_ativo = None
+
+        elif flag == "" and item_atual_ativo is not None:
+            # Fechamento da ficha técnica do item ativo (linha TOTAL: ...)
+            if c_name.upper().startswith("TOTAL:"):
+                if c_price:
+                    item_atual_ativo["price"] = format_price(c_price)
+                    if include_ingredients and item_atual_ativo["ingredients"] and not item_atual_ativo["desc"]:
+                        item_atual_ativo["desc"] = ", ".join(item_atual_ativo["ingredients"])
+                    itens_aprovados.append(item_atual_ativo)
+                item_atual_ativo = None
+            elif include_ingredients and not is_arrow_subrow and c_ing:
+                lbl = _clean_ingredient_label(c_ing)
+                if lbl and lbl not in item_atual_ativo["ingredients"]:
+                    item_atual_ativo["ingredients"].append(lbl)
+
+    # Ordena pelo Nº Cardápio em ordem crescente (quando numérico)
+    itens_aprovados.sort(key=lambda it: _extract_sort_key(it.get("num", ""), it.get("_order", 0)))
+    for it in itens_aprovados:
+        it.pop("_order", None)
+        it.pop("ingredients", None)
+
+    return itens_aprovados
+
+
+def _rebuild_filtered_section(
+    existing_items: list[dict],
+    parsed_items: list[dict],
+    aliases: list[tuple[str, str]],
+    *,
+    price_only_desc: bool = True,
+    add_new_items: bool = True,
+    has_num: bool = True,
+    sec_tag: str = "",
+) -> tuple[list[dict], int, int, int, list[str]]:
+    """
+    Reconstrói a lista de uma seção contendo SOMENTE os itens aprovados pelo filtro Cardápio='Sim',
+    preservando nomes/descrições personalizadas já existentes e reportando atualizações, adições e remoções.
+    """
+    new_list: list[dict] = []
+    matched_existing_indices: set[int] = set()
+    updated_count = 0
+    added_count = 0
+    changes: list[str] = []
+
+    for p_item in parsed_items:
+        sheet_name = p_item.get("name", "").strip()
+        formatted_price = format_price(p_item.get("price", ""))
+        desc = p_item.get("desc", "").strip()
+        num = str(p_item.get("num", "") or "").strip()
+
+        if not sheet_name or not formatted_price:
+            continue
+
+        norm_sheet = _norm(sheet_name)
+        target_norm = None
+        for pat_sheet, pat_menu in aliases:
+            if pat_sheet == norm_sheet or pat_sheet in norm_sheet:
+                target_norm = pat_menu
+                break
+
+        matched_idx = None
+        for idx, ex in enumerate(existing_items):
+            if idx in matched_existing_indices:
+                continue
+            n_item = _norm(ex.get("name", ""))
+            if n_item == norm_sheet or (target_norm and target_norm in n_item):
+                matched_idx = idx
+                break
+
+        if matched_idx is not None:
+            matched_existing_indices.add(matched_idx)
+            cloned = json.loads(json.dumps(existing_items[matched_idx]))
+            old_price = cloned.get("price", "")
+            old_name = cloned.get("name", "")
+            cloned["price"] = formatted_price
+            if has_num and num:
+                cloned["num"] = num
+            if desc and not price_only_desc and not cloned.get("desc"):
+                cloned["desc"] = desc
+            new_list.append(cloned)
+            if old_price != formatted_price:
+                updated_count += 1
+                changes.append(f"[{sec_tag}] {old_name}: {old_price} → {formatted_price}")
+        elif add_new_items:
+            clean_title = sheet_name
+            if clean_title.isupper() and sec_tag != "Combos da Arena":
+                clean_title = clean_title.title().replace("X-", "X Dog ").replace("Pf ", "PF ")
+            if has_num:
+                new_entry = {
+                    "num": num or "00",
+                    "name": clean_title,
+                    "price": formatted_price,
+                    "desc": "" if (price_only_desc and not desc) else desc,
+                }
+            else:
+                new_entry = {
+                    "name": clean_title,
+                    "price": formatted_price,
+                }
+            new_list.append(new_entry)
+            added_count += 1
+            changes.append(f"[{sec_tag}] + Novo na planilha: {clean_title} ({formatted_price})")
+
+    removed_count = 0
+    for idx, ex in enumerate(existing_items):
+        if idx not in matched_existing_indices:
+            removed_count += 1
+            changes.append(f"[{sec_tag}] - Oculto/removido (Cardápio≠Sim): {ex.get('name', '')}")
+
+    return new_list, updated_count, added_count, removed_count, changes
 
 
 def _match_and_upsert(section_list: list[dict], sheet_name: str, price: str, desc: str, aliases: list[tuple[str, str]], price_only_desc: bool = False) -> tuple[str, str]:
@@ -470,27 +794,38 @@ def _match_and_upsert(section_list: list[dict], sheet_name: str, price: str, des
         return ("added", f"+ Novo na planilha: {clean_title} ({formatted_price})")
 
 
-def sync_from_google_sheet(sheet_url_or_id: str, current_data: dict, price_mode: str = "atual", add_new_items: bool = True) -> tuple[dict, dict]:
-    """
-    Sincroniza o Cardápio diretamente com a planilha do Google Sheets.
-    Suporta tanto:
-    1) A planilha de Gestão & Ficha Técnica da Arena Juvenal (múltiplas abas: Porcoes, Lanches, Bebidas, Ficha_Tecnica_Marmitas)
-    2) Uma planilha direta no formato padrão do Cardápio (Categoria, Numero, Nome, Preco, Descricao)
-    """
-    sheet_id = extract_google_sheet_id(sheet_url_or_id)
-    tabs = get_google_sheet_tabs(sheet_id)
+def _has_cardapio_column(rows: list[list[str]]) -> bool:
+    try:
+        find_cardapio_header(rows)
+        return True
+    except ValueError:
+        return False
 
+
+def sync_from_tabs_dict(
+    tabs_rows: dict[str, list[list[str]]],
+    current_data: dict,
+    price_mode: str = "atual",
+    add_new_items: bool = True,
+) -> tuple[dict, dict]:
+    """
+    Sincroniza o Cardápio a partir de um dicionário {nome_aba: rows}.
+    Aplica obrigatoriamente o filtro da coluna 'Cardápio' === 'Sim' nas 6 abas
+    de produtos comercializáveis (Porcoes, Lanches, Combos, Bebidas, Adicionais, Crepes).
+    """
+    tabs = list(tabs_rows.keys())
     updated = json.loads(json.dumps(current_data))
-    changes = []
+    changes: list[str] = []
     updated_count = 0
     added_count = 0
+    removed_count = 0
     checked_count = 0
-    sections_touched = set()
+    sections_touched: set[str] = set()
 
-    # Caso 1: Existe uma aba chamada "Cardapio" ou a primeira aba tem cabeçalho "Categoria;Numero;Nome;Preco"
+    # Caso 1: Planilha direta no formato padrão (Categoria, Numero, Nome, Preco, Descricao)
     for candidate_tab in (["Cardapio", "Cardápio"] + tabs[:1]):
-        if candidate_tab in tabs:
-            rows = fetch_tab_rows(sheet_id, candidate_tab)
+        if candidate_tab in tabs_rows:
+            rows = tabs_rows[candidate_tab]
             if rows and len(rows[0]) >= 4:
                 h_join = " ".join(_norm(c) for c in rows[0])
                 if "categoria" in h_join and ("nome" in h_join or "produto" in h_join) and ("preco" in h_join or "valor" in h_join):
@@ -499,13 +834,11 @@ def sync_from_google_sheet(sheet_url_or_id: str, current_data: dict, price_mode:
                     w.writerows(rows)
                     return parse_csv_to_data(csv_out.getvalue(), current_data)
 
-    # Caso 2: Planilha Operacional / Ficha Técnica Arena Juvenal (múltiplas abas)
     # --------------------------------------------------------------------------
-    # A) ABA: Porcoes (Suporta o novo padrão Ficha Técnica igual Lanches com TOTAL:
-    #    e também a tabela antiga caso exista)
+    # A) ABA: Porcoes
     # --------------------------------------------------------------------------
-    if "Porcoes" in tabs:
-        rows = fetch_tab_rows(sheet_id, "Porcoes")
+    if "Porcoes" in tabs_rows:
+        rows = tabs_rows["Porcoes"]
         if len(rows) > 1:
             sections_touched.add("Porções")
             porcoes_aliases = [
@@ -530,82 +863,66 @@ def sync_from_google_sheet(sheet_url_or_id: str, current_data: dict, price_mode:
                 ("tilapia_1kg", "tilapia_1kg"),
                 ("isca_de_tilapia_1kg", "tilapia_1kg"),
             ]
-
-            has_total_rows = any(
-                any(str(cell).strip().upper().startswith("TOTAL:") for cell in r[:3])
-                for r in rows[1:] if r
-            )
-
-            if has_total_rows:
-                has_num_col = "cardapio" in _norm(rows[0][0]) or "num" in _norm(rows[0][0]) or _norm(rows[0][0]) == "n"
-                idx_item = 1 if has_num_col else 0
-                idx_price = 7 if has_num_col else 6
-                current_porcao = ""
-                for r in rows[1:]:
-                    if not r:
-                        continue
-                    c_item = r[idx_item].strip() if len(r) > idx_item else ""
-                    c_price = r[idx_price].strip() if len(r) > idx_price else ""
-                    if c_item and not c_item.upper().startswith("TOTAL:"):
-                        current_porcao = c_item
-                    elif c_item.upper().startswith("TOTAL:"):
-                        p_title = current_porcao or c_item.split(":", 1)[-1].strip()
-                        if c_price:
-                            checked_count += 1
-                            before_len = len(updated.get("porcoes", []))
-                            status, msg = _match_and_upsert(
-                                updated["porcoes"], p_title, c_price, "", porcoes_aliases, price_only_desc=True
-                            )
-                            if status == "added" and not add_new_items:
-                                updated["porcoes"] = updated["porcoes"][:before_len]
-                            elif status == "updated":
-                                updated_count += 1
-                                changes.append(f"[Porções] {msg}")
-                            elif status == "added":
-                                added_count += 1
-                                changes.append(f"[Porções] {msg}")
-                        current_porcao = ""
+            if _has_cardapio_column(rows):
+                parsed = parse_filtered_tab_rows(rows, include_ingredients=False)
+                checked_count += len(parsed)
+                new_list, u_cnt, a_cnt, r_cnt, sec_changes = _rebuild_filtered_section(
+                    updated.get("porcoes", []),
+                    parsed,
+                    porcoes_aliases,
+                    price_only_desc=True,
+                    add_new_items=add_new_items,
+                    has_num=True,
+                    sec_tag="Porções",
+                )
+                updated["porcoes"] = new_list
+                updated_count += u_cnt
+                added_count += a_cnt
+                removed_count += r_cnt
+                changes.extend(sec_changes)
             else:
-                for r in rows[1:]:
-                    if not r or len(r) < 9:
-                        continue
-                    item_name = r[0].strip()
-                    comp = r[1].strip() if len(r) > 1 else ""
-                    if not item_name or "media geral" in _norm(item_name) or "consolidado" in _norm(item_name):
-                        continue
-                    p_atual = r[8].strip() if len(r) > 8 else ""
-                    p_sug = r[9].strip() if len(r) > 9 else ""
-                    chosen_price = p_sug if (price_mode == "sugerido" and p_sug) else (p_atual or p_sug)
-                    if not chosen_price:
-                        continue
-                    checked_count += 1
-                    before_len = len(updated.get("porcoes", []))
-                    status, msg = _match_and_upsert(
-                        updated["porcoes"], item_name, chosen_price, comp, porcoes_aliases, price_only_desc=False
-                    )
-                    if status == "added" and not add_new_items:
-                        updated["porcoes"] = updated["porcoes"][:before_len]
-                    elif status == "updated":
-                        updated_count += 1
-                        changes.append(f"[Porções] {msg}")
-                    elif status == "added":
-                        added_count += 1
-                        changes.append(f"[Porções] {msg}")
+                has_total_rows = any(
+                    any(str(cell).strip().upper().startswith("TOTAL:") for cell in r[:3])
+                    for r in rows[1:] if r
+                )
+                if has_total_rows:
+                    has_num_col = "cardapio" in _norm(rows[0][0]) or "num" in _norm(rows[0][0]) or _norm(rows[0][0]) == "n"
+                    idx_item = 1 if has_num_col else 0
+                    idx_price = 7 if has_num_col else 6
+                    current_porcao = ""
+                    for r in rows[1:]:
+                        if not r:
+                            continue
+                        c_item = r[idx_item].strip() if len(r) > idx_item else ""
+                        c_price = r[idx_price].strip() if len(r) > idx_price else ""
+                        if c_item and not c_item.upper().startswith("TOTAL:"):
+                            current_porcao = c_item
+                        elif c_item.upper().startswith("TOTAL:"):
+                            p_title = current_porcao or c_item.split(":", 1)[-1].strip()
+                            if c_price:
+                                checked_count += 1
+                                before_len = len(updated.get("porcoes", []))
+                                status, msg = _match_and_upsert(
+                                    updated["porcoes"], p_title, c_price, "", porcoes_aliases, price_only_desc=True
+                                )
+                                if status == "added" and not add_new_items:
+                                    updated["porcoes"] = updated["porcoes"][:before_len]
+                                elif status == "updated":
+                                    updated_count += 1
+                                    changes.append(f"[Porções] {msg}")
+                                elif status == "added":
+                                    added_count += 1
+                                    changes.append(f"[Porções] {msg}")
+                            current_porcao = ""
 
     # --------------------------------------------------------------------------
-    # B) ABA: Lanches (Fichas técnicas com linhas TOTAL: DOG ... e TOTAL: X DOG ...)
-    # Suporta tanto com a coluna A = "Nº Cardápio" (10 colunas) quanto sem ela (9 colunas)
+    # B) ABA: Lanches (Dog Salsicha + X Dog Hambúrguer)
     # --------------------------------------------------------------------------
-    if "Lanches" in tabs:
-        rows = fetch_tab_rows(sheet_id, "Lanches")
+    if "Lanches" in tabs_rows:
+        rows = tabs_rows["Lanches"]
         if len(rows) > 1:
             sections_touched.add("Dog Salsicha")
             sections_touched.add("X Dog Hambúrguer")
-            has_num_col = "cardapio" in _norm(rows[0][0]) or "num" in _norm(rows[0][0]) or _norm(rows[0][0]) == "n"
-            idx_item = 1 if has_num_col else 0
-            idx_ing = 2 if has_num_col else 1
-            idx_price = 7 if has_num_col else 6
-
             dog_aliases = [
                 ("dog_duplo", "dog_duplo"),
                 ("dog_frango_c_calabresa", "dog_frango_c_calabresa"),
@@ -640,58 +957,99 @@ def sync_from_google_sheet(sheet_url_or_id: str, current_data: dict, price_mode:
                 ("x_calabresa_acebolada", "x_dog_calabresa"),
                 ("x_calabresa", "x_dog_calabresa"),
             ]
-            current_lanche = ""
-            current_ings = []
-            for r in rows[1:]:
-                if not r:
-                    continue
-                c_item = r[idx_item].strip() if len(r) > idx_item else ""
-                c_ing = r[idx_ing].strip() if len(r) > idx_ing else ""
-                c_price = r[idx_price].strip() if len(r) > idx_price else ""
 
-                if c_item and not c_item.upper().startswith("TOTAL:"):
-                    current_lanche = c_item
-                    current_ings = []
-                    lbl = _clean_ingredient_label(c_ing)
-                    if lbl:
-                        current_ings.append(lbl)
-                elif not c_item and c_ing:
-                    lbl = _clean_ingredient_label(c_ing)
-                    if lbl and lbl not in current_ings:
-                        current_ings.append(lbl)
-                elif c_item.upper().startswith("TOTAL:"):
-                    lanche_title = current_lanche or c_item.split(":", 1)[-1].strip()
-                    desc_str = ", ".join(current_ings)
-                    if c_price:
-                        checked_count += 1
-                        norm_title = _norm(lanche_title)
-                        if norm_title.startswith("dog_") and not norm_title.startswith("x_dog"):
-                            target_sec = "dog_salsicha"
-                            target_aliases = dog_aliases
-                            sec_tag = "Dog Salsicha"
-                        else:
-                            target_sec = "xdog_hamburguer"
-                            target_aliases = lanches_aliases
-                            sec_tag = "X Dog Hambúrguer"
+            if _has_cardapio_column(rows):
+                parsed = parse_filtered_tab_rows(rows, include_ingredients=True)
+                checked_count += len(parsed)
+                parsed_dogs = []
+                parsed_xdogs = []
+                for it in parsed:
+                    norm_title = _norm(it.get("name", ""))
+                    if norm_title.startswith("dog_") and not norm_title.startswith("x_dog"):
+                        parsed_dogs.append(it)
+                    else:
+                        parsed_xdogs.append(it)
 
-                        before_len = len(updated.get(target_sec, []))
-                        status, msg = _match_and_upsert(
-                            updated[target_sec], lanche_title, c_price, desc_str, target_aliases, price_only_desc=True
-                        )
-                        if status == "added" and not add_new_items:
-                            updated[target_sec] = updated[target_sec][:before_len]
-                        elif status == "updated":
-                            updated_count += 1
-                            changes.append(f"[{sec_tag}] {msg}")
-                        elif status == "added":
-                            added_count += 1
-                            changes.append(f"[{sec_tag}] {msg}")
-                    current_lanche = ""
-                    current_ings = []
+                new_dogs, u1, a1, r1, c1 = _rebuild_filtered_section(
+                    updated.get("dog_salsicha", []),
+                    parsed_dogs,
+                    dog_aliases,
+                    price_only_desc=False,
+                    add_new_items=add_new_items,
+                    has_num=True,
+                    sec_tag="Dog Salsicha",
+                )
+                new_xdogs, u2, a2, r2, c2 = _rebuild_filtered_section(
+                    updated.get("xdog_hamburguer", []),
+                    parsed_xdogs,
+                    lanches_aliases,
+                    price_only_desc=False,
+                    add_new_items=add_new_items,
+                    has_num=True,
+                    sec_tag="X Dog Hambúrguer",
+                )
+                updated["dog_salsicha"] = new_dogs
+                updated["xdog_hamburguer"] = new_xdogs
+                updated_count += u1 + u2
+                added_count += a1 + a2
+                removed_count += r1 + r2
+                changes.extend(c1 + c2)
+            else:
+                has_num_col = "cardapio" in _norm(rows[0][0]) or "num" in _norm(rows[0][0]) or _norm(rows[0][0]) == "n"
+                idx_item = 1 if has_num_col else 0
+                idx_ing = 2 if has_num_col else 1
+                idx_price = 7 if has_num_col else 6
+                current_lanche = ""
+                current_ings = []
+                for r in rows[1:]:
+                    if not r:
+                        continue
+                    c_item = r[idx_item].strip() if len(r) > idx_item else ""
+                    c_ing = r[idx_ing].strip() if len(r) > idx_ing else ""
+                    c_price = r[idx_price].strip() if len(r) > idx_price else ""
+
+                    if c_item and not c_item.upper().startswith("TOTAL:"):
+                        current_lanche = c_item
+                        current_ings = []
+                        lbl = _clean_ingredient_label(c_ing)
+                        if lbl:
+                            current_ings.append(lbl)
+                    elif not c_item and c_ing:
+                        lbl = _clean_ingredient_label(c_ing)
+                        if lbl and lbl not in current_ings:
+                            current_ings.append(lbl)
+                    elif c_item.upper().startswith("TOTAL:"):
+                        lanche_title = current_lanche or c_item.split(":", 1)[-1].strip()
+                        desc_str = ", ".join(current_ings)
+                        if c_price:
+                            checked_count += 1
+                            norm_title = _norm(lanche_title)
+                            if norm_title.startswith("dog_") and not norm_title.startswith("x_dog"):
+                                target_sec = "dog_salsicha"
+                                target_aliases = dog_aliases
+                                sec_tag = "Dog Salsicha"
+                            else:
+                                target_sec = "xdog_hamburguer"
+                                target_aliases = lanches_aliases
+                                sec_tag = "X Dog Hambúrguer"
+
+                            before_len = len(updated.get(target_sec, []))
+                            status, msg = _match_and_upsert(
+                                updated[target_sec], lanche_title, c_price, desc_str, target_aliases, price_only_desc=True
+                            )
+                            if status == "added" and not add_new_items:
+                                updated[target_sec] = updated[target_sec][:before_len]
+                            elif status == "updated":
+                                updated_count += 1
+                                changes.append(f"[{sec_tag}] {msg}")
+                            elif status == "added":
+                                added_count += 1
+                                changes.append(f"[{sec_tag}] {msg}")
+                        current_lanche = ""
+                        current_ings = []
 
     # --------------------------------------------------------------------------
     # C) ABA: Simulador_Marmitas_P_M_G (e Ficha_Tecnica_Marmitas) -> Almoço
-    # Suporta tanto com a coluna A = "Nº Cardápio" (10 colunas) quanto sem ela (9 colunas)
     # --------------------------------------------------------------------------
     almoco_aliases = [
         ("buffet_livre", "buffet_livre"),
@@ -704,8 +1062,8 @@ def sync_from_google_sheet(sheet_url_or_id: str, current_data: dict, price_mode:
         ("marmita_g", "marmita_g"),
         ("g", "marmita_g"),
     ]
-    if "Simulador_Marmitas_P_M_G" in tabs:
-        rows = fetch_tab_rows(sheet_id, "Simulador_Marmitas_P_M_G")
+    if "Simulador_Marmitas_P_M_G" in tabs_rows:
+        rows = tabs_rows["Simulador_Marmitas_P_M_G"]
         if len(rows) > 1:
             sections_touched.add("Almoço")
             has_num_col = "cardapio" in _norm(rows[0][0]) or "num" in _norm(rows[0][0]) or _norm(rows[0][0]) == "n"
@@ -738,8 +1096,8 @@ def sync_from_google_sheet(sheet_url_or_id: str, current_data: dict, price_mode:
                 elif status == "added":
                     added_count += 1
                     changes.append(f"[Almoço] {msg}")
-    elif "Ficha_Tecnica_Marmitas" in tabs:
-        rows = fetch_tab_rows(sheet_id, "Ficha_Tecnica_Marmitas")
+    elif "Ficha_Tecnica_Marmitas" in tabs_rows:
+        rows = tabs_rows["Ficha_Tecnica_Marmitas"]
         if len(rows) > 1:
             sections_touched.add("Almoço")
             for r in rows[1:]:
@@ -767,19 +1125,15 @@ def sync_from_google_sheet(sheet_url_or_id: str, current_data: dict, price_mode:
                         changes.append(f"[Almoço] {msg}")
 
     # --------------------------------------------------------------------------
-    # D) ABA: Bebidas (Sucos Naturais #44-#47, Cervejas/Drinks #48-#66 e Bebidas Sem Álcool #67-#91)
-    # Suporta tanto com a coluna A = "Nº Cardápio" (9 colunas) quanto sem ela (8 colunas)
+    # D) ABA: Bebidas (Sucos Naturais, Cervejas & Drinks, Bebidas Sem Álcool)
+    #    Nunca renderiza sublinhas ↳ (usadas apenas para auditoria de CMV).
     # --------------------------------------------------------------------------
-    if "Bebidas" in tabs:
-        rows = fetch_tab_rows(sheet_id, "Bebidas")
+    if "Bebidas" in tabs_rows:
+        rows = tabs_rows["Bebidas"]
         if len(rows) > 1:
             sections_touched.add("Sucos Naturais")
             sections_touched.add("Cervejas & Drinks")
             sections_touched.add("Bebidas Sem Álcool")
-            has_num_col = "cardapio" in _norm(rows[0][0]) or "num" in _norm(rows[0][0]) or _norm(rows[0][0]) == "n"
-            idx_name = 1 if has_num_col else 0
-            idx_price = 5 if has_num_col else 4
-
             sucos_aliases = [
                 ("suco_copo_400ml_c_agua", "suco_copo_400ml_c_agua"),
                 ("suco_copo_400ml_c_leite", "suco_copo_400ml_c_leite"),
@@ -814,76 +1168,128 @@ def sync_from_google_sheet(sheet_url_or_id: str, current_data: dict, price_mode:
                 ("original_600ml", "cerveja_original_600ml"),
                 ("brahma_chopp_600ml", "cerveja_brahma_600ml"),
             ]
-            for r in rows[1:]:
-                if not r or len(r) <= idx_price:
-                    continue
-                b_name = r[idx_name].strip()
-                b_price = r[idx_price].strip()
-                if not b_name or not b_price:
-                    continue
-                nb = _norm(b_name)
-                checked_count += 1
 
-                if nb.startswith("suco_"):
-                    before_len = len(updated.get("sucos", []))
-                    status, msg = _match_and_upsert(
-                        updated["sucos"], b_name, b_price, "", sucos_aliases, price_only_desc=True
-                    )
-                    if status == "added" and not add_new_items:
-                        updated["sucos"] = updated["sucos"][:before_len]
-                    elif status == "updated":
-                        updated_count += 1
-                        changes.append(f"[Sucos] {msg}")
-                    elif status == "added":
-                        added_count += 1
-                        changes.append(f"[Sucos] {msg}")
-                    continue
-
-                is_alcohol = any(k in nb for k in ["heineken", "original", "brahma", "skol", "amstel", "budweiser", "whisky", "jack", "white_horse", "vodka", "smirnoff", "chopp", "caipirinha", "cerveja", "dose", "baldinho", "ice"])
-                if is_alcohol:
-                    if "dose_" in nb:
-                        before_len = len(updated.get("cervejas_drinks", []))
-                        status, msg = _match_and_upsert(
-                            updated["cervejas_drinks"], b_name, b_price, "", [("__no_alias__", "__no_alias__")], price_only_desc=True
-                        )
+            if _has_cardapio_column(rows):
+                parsed = parse_filtered_tab_rows(rows, include_ingredients=False)
+                checked_count += len(parsed)
+                parsed_sucos = []
+                parsed_alcool = []
+                parsed_sem_alcool = []
+                for it in parsed:
+                    nb = _norm(it.get("name", ""))
+                    if nb.startswith("suco_"):
+                        parsed_sucos.append(it)
+                    elif any(
+                        k in nb
+                        for k in [
+                            "heineken", "original", "brahma", "skol", "amstel",
+                            "budweiser", "whisky", "jack", "white_horse", "vodka",
+                            "smirnoff", "chopp", "caipirinha", "cerveja", "dose",
+                            "baldinho", "ice",
+                        ]
+                    ):
+                        parsed_alcool.append(it)
                     else:
-                        before_len = len(updated.get("cervejas_drinks", []))
+                        parsed_sem_alcool.append(it)
+
+                new_sucos, u1, a1, r1, c1 = _rebuild_filtered_section(
+                    updated.get("sucos", []),
+                    parsed_sucos,
+                    sucos_aliases,
+                    price_only_desc=True,
+                    add_new_items=add_new_items,
+                    has_num=True,
+                    sec_tag="Sucos",
+                )
+                new_alcool, u2, a2, r2, c2 = _rebuild_filtered_section(
+                    updated.get("cervejas_drinks", []),
+                    parsed_alcool,
+                    alcool_aliases,
+                    price_only_desc=True,
+                    add_new_items=add_new_items,
+                    has_num=True,
+                    sec_tag="Cervejas & Drinks",
+                )
+                new_sem, u3, a3, r3, c3 = _rebuild_filtered_section(
+                    updated.get("bebidas_sem_alcool", []),
+                    parsed_sem_alcool,
+                    sem_alcool_aliases,
+                    price_only_desc=True,
+                    add_new_items=add_new_items,
+                    has_num=True,
+                    sec_tag="Bebidas",
+                )
+                updated["sucos"] = new_sucos
+                updated["cervejas_drinks"] = new_alcool
+                updated["bebidas_sem_alcool"] = new_sem
+                updated_count += u1 + u2 + u3
+                added_count += a1 + a2 + a3
+                removed_count += r1 + r2 + r3
+                changes.extend(c1 + c2 + c3)
+            else:
+                has_num_col = "cardapio" in _norm(rows[0][0]) or "num" in _norm(rows[0][0]) or _norm(rows[0][0]) == "n"
+                idx_name = 1 if has_num_col else 0
+                idx_price = 5 if has_num_col else 4
+                for r in rows[1:]:
+                    if not r or len(r) <= idx_price:
+                        continue
+                    b_name = r[idx_name].strip()
+                    b_price = r[idx_price].strip()
+                    if not b_name or not b_price or b_name.startswith("↳"):
+                        continue
+                    nb = _norm(b_name)
+                    checked_count += 1
+                    if nb.startswith("suco_"):
+                        before_len = len(updated.get("sucos", []))
                         status, msg = _match_and_upsert(
-                            updated["cervejas_drinks"], b_name, b_price, "", alcool_aliases, price_only_desc=True
+                            updated["sucos"], b_name, b_price, "", sucos_aliases, price_only_desc=True
                         )
-                    if status == "added" and not add_new_items:
-                        updated["cervejas_drinks"] = updated["cervejas_drinks"][:before_len]
-                    elif status == "updated":
-                        updated_count += 1
-                        changes.append(f"[Cervejas & Drinks] {msg}")
-                    elif status == "added":
-                        added_count += 1
-                        changes.append(f"[Cervejas & Drinks] {msg}")
-                else:
-                    before_len = len(updated.get("bebidas_sem_alcool", []))
-                    status, msg = _match_and_upsert(
-                        updated["bebidas_sem_alcool"], b_name, b_price, "", sem_alcool_aliases, price_only_desc=True
-                    )
-                    if status == "added" and not add_new_items:
-                        updated["bebidas_sem_alcool"] = updated["bebidas_sem_alcool"][:before_len]
-                    elif status == "updated":
-                        updated_count += 1
-                        changes.append(f"[Bebidas] {msg}")
-                    elif status == "added":
-                        added_count += 1
-                        changes.append(f"[Bebidas] {msg}")
+                        if status == "added" and not add_new_items:
+                            updated["sucos"] = updated["sucos"][:before_len]
+                        elif status == "updated":
+                            updated_count += 1
+                            changes.append(f"[Sucos] {msg}")
+                        elif status == "added":
+                            added_count += 1
+                            changes.append(f"[Sucos] {msg}")
+                        continue
+                    is_alcohol = any(k in nb for k in ["heineken", "original", "brahma", "skol", "amstel", "budweiser", "whisky", "jack", "white_horse", "vodka", "smirnoff", "chopp", "caipirinha", "cerveja", "dose", "baldinho", "ice"])
+                    if is_alcohol:
+                        before_len = len(updated.get("cervejas_drinks", []))
+                        target_al = [("__no_alias__", "__no_alias__")] if "dose_" in nb else alcool_aliases
+                        status, msg = _match_and_upsert(
+                            updated["cervejas_drinks"], b_name, b_price, "", target_al, price_only_desc=True
+                        )
+                        if status == "added" and not add_new_items:
+                            updated["cervejas_drinks"] = updated["cervejas_drinks"][:before_len]
+                        elif status == "updated":
+                            updated_count += 1
+                            changes.append(f"[Cervejas & Drinks] {msg}")
+                        elif status == "added":
+                            added_count += 1
+                            changes.append(f"[Cervejas & Drinks] {msg}")
+                    else:
+                        before_len = len(updated.get("bebidas_sem_alcool", []))
+                        status, msg = _match_and_upsert(
+                            updated["bebidas_sem_alcool"], b_name, b_price, "", sem_alcool_aliases, price_only_desc=True
+                        )
+                        if status == "added" and not add_new_items:
+                            updated["bebidas_sem_alcool"] = updated["bebidas_sem_alcool"][:before_len]
+                        elif status == "updated":
+                            updated_count += 1
+                            changes.append(f"[Bebidas] {msg}")
+                        elif status == "added":
+                            added_count += 1
+                            changes.append(f"[Bebidas] {msg}")
 
     # --------------------------------------------------------------------------
-    # E) ABA: Crepes (Crepes Suíços #35 a #43 no mesmo padrão de Ficha Técnica)
+    # E) ABA: Crepes (ignora sublinhas ↳ e bloco inferior FICHA TÉCNICA MÃE)
     # --------------------------------------------------------------------------
     for crepes_tab in ("Crepes", "Crepe", "Crepes_Suicos"):
-        if crepes_tab in tabs:
-            rows = fetch_tab_rows(sheet_id, crepes_tab)
+        if crepes_tab in tabs_rows:
+            rows = tabs_rows[crepes_tab]
             if len(rows) > 1:
                 sections_touched.add("Crepe Suíço")
-                has_num_col = "cardapio" in _norm(rows[0][0]) or "num" in _norm(rows[0][0]) or _norm(rows[0][0]) == "n"
-                idx_item = 1 if has_num_col else 0
-                idx_price = 7 if has_num_col else 6
                 crepes_aliases = [
                     ("crepe_frango_c_catupiry", "crepe_frango_c_catupiry"),
                     ("crepe_queijo", "crepe_queijo"),
@@ -895,32 +1301,128 @@ def sync_from_google_sheet(sheet_url_or_id: str, current_data: dict, price_mode:
                     ("crepe_dois_amores", "crepe_dois_amores"),
                     ("crepe_prestigio", "crepe_prestigio"),
                 ]
-                current_crepe = ""
-                for r in rows[1:]:
-                    if not r:
-                        continue
-                    c_item = r[idx_item].strip() if len(r) > idx_item else ""
-                    c_price = r[idx_price].strip() if len(r) > idx_price else ""
-                    if c_item and not c_item.upper().startswith("TOTAL:"):
-                        current_crepe = c_item
-                    elif c_item.upper().startswith("TOTAL:"):
-                        c_title = current_crepe or c_item.split(":", 1)[-1].strip()
-                        if c_price:
-                            checked_count += 1
-                            before_len = len(updated.get("crepes", []))
-                            status, msg = _match_and_upsert(
-                                updated["crepes"], c_title, c_price, "", crepes_aliases, price_only_desc=True
-                            )
-                            if status == "added" and not add_new_items:
-                                updated["crepes"] = updated["crepes"][:before_len]
-                            elif status == "updated":
-                                updated_count += 1
-                                changes.append(f"[Crepes] {msg}")
-                            elif status == "added":
-                                added_count += 1
-                                changes.append(f"[Crepes] {msg}")
-                        current_crepe = ""
+                if _has_cardapio_column(rows):
+                    parsed = parse_filtered_tab_rows(
+                        rows, include_ingredients=False, stop_on_ficha_mae=True
+                    )
+                    checked_count += len(parsed)
+                    new_crepes, u_cnt, a_cnt, r_cnt, sec_changes = _rebuild_filtered_section(
+                        updated.get("crepes", []),
+                        parsed,
+                        crepes_aliases,
+                        price_only_desc=True,
+                        add_new_items=add_new_items,
+                        has_num=True,
+                        sec_tag="Crepes",
+                    )
+                    updated["crepes"] = new_crepes
+                    updated_count += u_cnt
+                    added_count += a_cnt
+                    removed_count += r_cnt
+                    changes.extend(sec_changes)
+                else:
+                    has_num_col = "cardapio" in _norm(rows[0][0]) or "num" in _norm(rows[0][0]) or _norm(rows[0][0]) == "n"
+                    idx_item = 1 if has_num_col else 0
+                    idx_price = 7 if has_num_col else 6
+                    current_crepe = ""
+                    for r in rows[1:]:
+                        if not r:
+                            continue
+                        c_item = r[idx_item].strip() if len(r) > idx_item else ""
+                        c_price = r[idx_price].strip() if len(r) > idx_price else ""
+                        if c_item and not c_item.upper().startswith("TOTAL:"):
+                            current_crepe = c_item
+                        elif c_item.upper().startswith("TOTAL:"):
+                            c_title = current_crepe or c_item.split(":", 1)[-1].strip()
+                            if c_price:
+                                checked_count += 1
+                                before_len = len(updated.get("crepes", []))
+                                status, msg = _match_and_upsert(
+                                    updated["crepes"], c_title, c_price, "", crepes_aliases, price_only_desc=True
+                                )
+                                if status == "added" and not add_new_items:
+                                    updated["crepes"] = updated["crepes"][:before_len]
+                                elif status == "updated":
+                                    updated_count += 1
+                                    changes.append(f"[Crepes] {msg}")
+                                elif status == "added":
+                                    added_count += 1
+                                    changes.append(f"[Crepes] {msg}")
+                            current_crepe = ""
             break
+
+    # --------------------------------------------------------------------------
+    # F) ABA: Adicionais (tabela simples sem numeração, filtrada por Cardápio='Sim')
+    # --------------------------------------------------------------------------
+    if "Adicionais" in tabs_rows:
+        rows = tabs_rows["Adicionais"]
+        if len(rows) > 1 and _has_cardapio_column(rows):
+            sections_touched.add("Adicionais")
+            adicionais_aliases = [
+                ("ovo", "ovo"),
+                ("mussarela", "mussarela"),
+                ("frango_desfiado", "frango_desfiado"),
+                ("calabresa", "calabresa"),
+                ("bacon", "bacon"),
+                ("hamburguer_160g", "hamburguer_160gr"),
+                ("hamburguer_160gr", "hamburguer_160gr"),
+                ("alcatra", "alcatra_em_tiras"),
+                ("presunto", "presunto"),
+                ("cebola", "cebola"),
+                ("cheddar", "cheddar"),
+                ("catupiry", "catupiry"),
+                ("salsicha", "salsicha"),
+            ]
+            parsed = parse_filtered_tab_rows(rows, include_ingredients=False)
+            checked_count += len(parsed)
+            new_adds, u_cnt, a_cnt, r_cnt, sec_changes = _rebuild_filtered_section(
+                updated.get("adicionais", []),
+                parsed,
+                adicionais_aliases,
+                price_only_desc=True,
+                add_new_items=add_new_items,
+                has_num=False,
+                sec_tag="Adicionais",
+            )
+            updated["adicionais"] = new_adds
+            updated_count += u_cnt
+            added_count += a_cnt
+            removed_count += r_cnt
+            changes.extend(sec_changes)
+
+    # --------------------------------------------------------------------------
+    # G) ABA: Combos (filtrada por Cardápio='Sim', suporta ficha técnica ou linha única)
+    # --------------------------------------------------------------------------
+    if "Combos" in tabs_rows:
+        rows = tabs_rows["Combos"]
+        if len(rows) > 1 and _has_cardapio_column(rows):
+            sections_touched.add("Combos da Arena")
+            combos_aliases = [
+                ("combo_x_burguer", "combo_x_burguer"),
+                ("combo_x_salada", "combo_x_salada"),
+                ("combo_x_bacon", "combo_x_bacon"),
+                ("combo_x_calabresa", "combo_x_calabresa"),
+                ("combo_dupla_arena", "combo_dupla_arena"),
+                ("combo_galera_pos_jogo", "combo_galera_pos_jogo"),
+            ]
+            parsed = parse_filtered_tab_rows(
+                rows, include_ingredients=False, split_combo_desc=True
+            )
+            checked_count += len(parsed)
+            new_combos, u_cnt, a_cnt, r_cnt, sec_changes = _rebuild_filtered_section(
+                updated.get("combos", []),
+                parsed,
+                combos_aliases,
+                price_only_desc=False,
+                add_new_items=add_new_items,
+                has_num=True,
+                sec_tag="Combos da Arena",
+            )
+            updated["combos"] = new_combos
+            updated_count += u_cnt
+            added_count += a_cnt
+            removed_count += r_cnt
+            changes.extend(sec_changes)
 
     resequence_numbered(updated)
 
@@ -928,10 +1430,52 @@ def sync_from_google_sheet(sheet_url_or_id: str, current_data: dict, price_mode:
         "total_rows_imported": checked_count,
         "updated_count": updated_count,
         "added_count": added_count,
+        "removed_count": removed_count,
         "tabs_detected": tabs,
         "sections_updated": sorted(list(sections_touched)),
         "changes": changes if changes else ["Todos os itens sincronizados já estavam com os preços iguais aos da planilha."],
     }
+    return updated, stats
+
+
+def sync_from_google_sheet(sheet_url_or_id: str, current_data: dict, price_mode: str = "atual", add_new_items: bool = True) -> tuple[dict, dict]:
+    """
+    Sincroniza o Cardápio diretamente com a planilha do Google Sheets.
+    Suporta tanto:
+    1) A planilha de Gestão & Ficha Técnica da Arena Juvenal (múltiplas abas com coluna 'Cardápio')
+    2) Uma planilha direta no formato padrão do Cardápio (Categoria, Numero, Nome, Preco, Descricao)
+    """
+    sheet_id = extract_google_sheet_id(sheet_url_or_id)
+    tabs = get_google_sheet_tabs(sheet_id)
+
+    target_tabs = []
+    for candidate in (
+        ["Cardapio", "Cardápio"]
+        + tabs[:1]
+        + [
+            "Porcoes",
+            "Lanches",
+            "Simulador_Marmitas_P_M_G",
+            "Ficha_Tecnica_Marmitas",
+            "Bebidas",
+            "Crepes",
+            "Crepe",
+            "Crepes_Suicos",
+            "Adicionais",
+            "Combos",
+        ]
+    ):
+        if candidate in tabs and candidate not in target_tabs:
+            target_tabs.append(candidate)
+
+    tabs_rows: dict[str, list[list[str]]] = {}
+    for tab_name in target_tabs:
+        tabs_rows[tab_name] = fetch_tab_rows(sheet_id, tab_name)
+
+    updated, stats = sync_from_tabs_dict(
+        tabs_rows, current_data, price_mode=price_mode, add_new_items=add_new_items
+    )
+    stats["tabs_detected"] = tabs
     return updated, stats
 
 
