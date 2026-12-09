@@ -576,7 +576,7 @@ def generate_pdf(data: dict, output_pdf_path: str) -> str:
     front_cols = [
         ("Porções", f"01 — {len(data.get('porcoes', [])):02d}", data.get("porcoes", [])),
         ("Dog Salsicha", "Duplo Salsicha", data.get("dog_salsicha", [])),
-        ("X Dog Hambúrguer", "Burger 160g", data.get("xdog_hamburguer", [])),
+        ("X Dog Hambúrguer", "Hambúrguer Artesanal 160g", data.get("xdog_hamburguer", [])),
     ]
     for c_i, (c_title, c_sub, c_items) in enumerate(front_cols):
         cx0 = int(tx0 + c_i * (col_w + col_gap))
