@@ -452,14 +452,14 @@ studio_html = """<!DOCTYPE html>
     .crop-br::before { bottom: calc(var(--bleed-mm, 3) * 1mm); right: 0; width: calc(var(--bleed-mm, 3) * 1mm - 0.8mm); height: 0.25mm; }
     .crop-br::after  { right: calc(var(--bleed-mm, 3) * 1mm); bottom: 0; height: calc(var(--bleed-mm, 3) * 1mm - 0.8mm); width: 0.25mm; }
 
-    /* Cabeçalho do Cardápio */
+    /* Cabeçalho do Cardápio (Editorial Limpo) */
     .menu-header {
       display: flex;
       justify-content: space-between;
-      align-items: center;
-      padding-bottom: calc(6px * var(--s, 1));
-      margin-bottom: calc(8px * var(--s, 1));
-      border-bottom: calc(3.5px * var(--s, 1)) solid var(--accent-color, #ffffff);
+      align-items: flex-end;
+      padding-bottom: calc(8px * var(--s, 1));
+      margin-bottom: calc(10px * var(--s, 1));
+      border-bottom: calc(2.5px * var(--s, 1)) solid var(--accent-color, #f59e0b);
       position: relative;
       flex-shrink: 0;
     }
@@ -471,99 +471,167 @@ studio_html = """<!DOCTYPE html>
     }
 
     .menu-logo {
-      width: calc(46px * var(--s, 1));
-      height: calc(46px * var(--s, 1));
+      width: calc(44px * var(--s, 1));
+      height: calc(44px * var(--s, 1));
       border-radius: 50%;
-      border: calc(2px * var(--s, 1)) solid #ffffff;
+      border: calc(2px * var(--s, 1)) solid var(--accent-color, #f59e0b);
       object-fit: cover;
       background: #071936;
     }
 
     .menu-brand-text {
       display: flex;
-      align-items: baseline;
-      gap: calc(10px * var(--s, 1));
+      flex-direction: column;
+      align-items: flex-start;
+      gap: calc(3px * var(--s, 1));
     }
 
     .menu-brand-title {
-      font-size: calc(35px * var(--s, 1) * var(--f-scale, 1));
+      font-size: calc(31px * var(--s, 1) * var(--f-scale, 1));
       font-weight: 900;
-      letter-spacing: calc(2px * var(--s, 1));
+      letter-spacing: calc(1.8px * var(--s, 1));
       text-transform: uppercase;
       color: #ffffff;
       line-height: 1;
     }
 
     .menu-brand-title span {
-      color: var(--accent-color, #ffffff);
+      color: #ffffff;
     }
 
     .menu-brand-badge {
-      font-size: calc(11px * var(--s, 1) * var(--f-scale, 1));
+      font-size: calc(11.5px * var(--s, 1) * var(--f-scale, 1));
       font-weight: 800;
       text-transform: uppercase;
-      letter-spacing: calc(1.2px * var(--s, 1));
-      color: #ffffff;
-      background: rgba(255, 255, 255, 0.1);
-      border: 1px solid rgba(255, 255, 255, 0.28);
-      padding: calc(3px * var(--s, 1)) calc(8px * var(--s, 1));
-      border-radius: calc(4px * var(--s, 1));
-      transform: translateY(calc(-3px * var(--s, 1)));
+      letter-spacing: calc(2.2px * var(--s, 1));
+      color: var(--accent-color, #f59e0b);
+      background: transparent;
+      border: none;
+      padding: 0;
+      line-height: 1;
     }
 
     .menu-contacts {
       display: flex;
-      gap: calc(16px * var(--s, 1));
-      align-items: center;
+      flex-direction: column;
+      gap: calc(4px * var(--s, 1));
+      align-items: flex-end;
     }
 
     .contact-pill {
       display: flex;
-      align-items: center;
-      gap: calc(7px * var(--s, 1));
-      background: rgba(15, 29, 51, 0.9);
-      border: 1px solid #2b4570;
-      border-left: calc(3.5px * var(--s, 1)) solid var(--accent-color, #ffffff);
-      padding: calc(5px * var(--s, 1)) calc(12px * var(--s, 1));
-      border-radius: calc(6px * var(--s, 1));
-      font-size: calc(16.5px * var(--s, 1) * var(--f-scale, 1));
+      align-items: baseline;
+      gap: calc(6px * var(--s, 1));
+      background: transparent;
+      border: none;
+      padding: 0;
+      font-size: calc(14px * var(--s, 1) * var(--f-scale, 1));
       font-weight: 800;
       color: #ffffff;
+      line-height: 1.15;
     }
 
     .contact-pill .label {
-      color: #cbd5e1;
-      font-weight: 800;
-      font-size: calc(14px * var(--s, 1) * var(--f-scale, 1));
+      color: var(--accent-color, #f59e0b);
+      font-weight: 900;
+      font-size: calc(13px * var(--s, 1) * var(--f-scale, 1));
       text-transform: uppercase;
+      letter-spacing: calc(0.6px * var(--s, 1));
     }
 
     .contact-pill .val {
-      color: #ffffff;
-      font-weight: 900;
+      color: #f8fafc;
+      font-weight: 800;
     }
 
-    /* Faixas Superiores e Inferiores (Adicionais / Crepes / Almoço / Conectividade) */
+    /* Faixas Superiores e Inferiores (Porções / Adicionais / Almoço / Conectividade) */
     .menu-band-card {
-      background: linear-gradient(180deg, var(--bg-card, #0e2038) 0%, #091526 100%);
-      border-radius: calc(8px * var(--s, 1));
-      padding: calc(8px * var(--s, 1)) calc(15px * var(--s, 1));
-      border: 1px solid #26436e;
-      border-top: calc(3.5px * var(--s, 1)) solid var(--accent-color, #ffffff);
-      margin-bottom: calc(8px * var(--s, 1));
+      background: transparent;
+      border-radius: 0;
+      padding: 0;
+      border: none;
+      margin-bottom: calc(10px * var(--s, 1));
       flex-shrink: 0;
-      box-shadow: 0 calc(4px * var(--s, 1)) calc(14px * var(--s, 1)) rgba(0, 0, 0, 0.35);
+      box-shadow: none;
     }
 
     .menu-band-card.bottom-band {
       margin-top: calc(8px * var(--s, 1));
-      margin-bottom: calc(5px * var(--s, 1));
+      margin-bottom: calc(6px * var(--s, 1));
+    }
+
+    .menu-band-card.lunch-highlight-bar {
+      background: var(--bg-card, #122036);
+      border: calc(1.5px * var(--s, 1)) solid var(--accent-color, #f59e0b);
+      border-radius: calc(4px * var(--s, 1));
+      padding: calc(7px * var(--s, 1)) calc(14px * var(--s, 1));
+      margin-bottom: calc(10px * var(--s, 1));
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: calc(16px * var(--s, 1));
+    }
+
+    .lunch-bar-title {
+      display: inline-flex;
+      align-items: baseline;
+      gap: calc(6px * var(--s, 1));
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .lunch-bar-title .l-main {
+      font-size: calc(13.5px * var(--s, 1) * var(--f-scale, 1));
+      font-weight: 900;
+      color: var(--accent-color, #f59e0b);
+      text-transform: uppercase;
+      letter-spacing: calc(0.8px * var(--s, 1));
+    }
+
+    .lunch-bar-title .l-sub {
+      font-size: calc(11.5px * var(--s, 1) * var(--f-scale, 1));
+      font-weight: 700;
+      color: #cbd5e1;
+      text-transform: uppercase;
+    }
+
+    .lunch-bar-items {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex: 1;
+      gap: calc(14px * var(--s, 1));
+      flex-wrap: nowrap;
+    }
+
+    .lunch-bar-item {
+      display: inline-flex;
+      align-items: baseline;
+      gap: calc(6px * var(--s, 1));
+      white-space: nowrap;
+    }
+
+    .lunch-bar-item .m-name {
+      font-size: calc(13px * var(--s, 1) * var(--f-scale, 1));
+      font-weight: 800;
+      color: #ffffff;
+    }
+
+    .lunch-bar-item .m-price {
+      font-size: calc(13.5px * var(--s, 1) * var(--f-scale, 1));
+      font-weight: 900;
+      color: var(--price-color, #fbbf24);
     }
 
     .menu-band-card.connectivity-bar {
-      padding: calc(10px * var(--s, 1)) calc(20px * var(--s, 1));
+      background: var(--bg-card, #122036);
+      border-top: 1px solid #243b5e;
+      border-bottom: 1px solid #243b5e;
+      padding: calc(7px * var(--s, 1)) calc(14px * var(--s, 1));
       display: flex;
       align-items: center;
+      margin-top: calc(8px * var(--s, 1));
+      margin-bottom: calc(5px * var(--s, 1));
     }
 
     .connectivity-bar-items {
@@ -577,23 +645,23 @@ studio_html = """<!DOCTYPE html>
     .connectivity-bar-item {
       display: inline-flex;
       align-items: center;
-      gap: calc(7px * var(--s, 1));
+      gap: calc(6px * var(--s, 1));
       white-space: nowrap;
       line-height: 1;
     }
 
     .connectivity-bar-item .c-label {
-      font-size: calc(13.5px * var(--s, 1) * var(--f-scale, 1));
+      font-size: calc(12px * var(--s, 1) * var(--f-scale, 1));
       font-weight: 800;
-      color: #cbd5e1;
+      color: var(--accent-color, #f59e0b);
       text-transform: uppercase;
-      letter-spacing: calc(0.4px * var(--s, 1));
+      letter-spacing: calc(0.5px * var(--s, 1));
     }
 
     .connectivity-bar-item .c-val {
-      font-size: calc(14.5px * var(--s, 1) * var(--f-scale, 1));
-      font-weight: 900;
-      color: var(--price-color, #ffffff);
+      font-size: calc(13px * var(--s, 1) * var(--f-scale, 1));
+      font-weight: 800;
+      color: #f8fafc;
       text-transform: uppercase;
     }
 
@@ -601,27 +669,30 @@ studio_html = """<!DOCTYPE html>
       display: flex;
       justify-content: space-between;
       align-items: center;
-      border-bottom: 1px solid #26436e;
-      padding-bottom: calc(4px * var(--s, 1));
+      background: var(--bg-card, #122036);
+      border-bottom: 1px solid #243b5e;
+      padding: calc(5px * var(--s, 1)) calc(10px * var(--s, 1));
       margin-bottom: calc(6px * var(--s, 1));
+      border-radius: calc(3px * var(--s, 1));
     }
 
     .band-title-wrap {
       display: flex;
       align-items: center;
-      gap: calc(7px * var(--s, 1));
+      gap: calc(8px * var(--s, 1));
     }
 
     .band-marker {
-      width: calc(6px * var(--s, 1));
+      width: calc(4px * var(--s, 1));
       height: calc(15px * var(--s, 1));
-      background: var(--accent-color, #ffffff);
-      border-radius: calc(2px * var(--s, 1));
+      background: var(--accent-color, #f59e0b);
+      border-radius: calc(1.5px * var(--s, 1));
       display: inline-block;
+      flex-shrink: 0;
     }
 
     .band-title {
-      font-size: calc(16.5px * var(--s, 1) * var(--f-scale, 1));
+      font-size: calc(14.5px * var(--s, 1) * var(--f-scale, 1));
       font-weight: 900;
       text-transform: uppercase;
       color: #ffffff;
@@ -629,46 +700,57 @@ studio_html = """<!DOCTYPE html>
     }
 
     .band-subtitle {
-      font-size: calc(13.5px * var(--s, 1) * var(--f-scale, 1));
+      font-size: calc(12px * var(--s, 1) * var(--f-scale, 1));
       font-weight: 800;
-      color: #ffffff;
-      background: rgba(255, 255, 255, 0.1);
-      padding: calc(1.5px * var(--s, 1)) calc(9px * var(--s, 1));
-      border-radius: calc(4px * var(--s, 1));
-      border: 1px solid rgba(255, 255, 255, 0.25);
+      color: #cbd5e1;
+      background: transparent;
+      padding: 0;
+      border: none;
+      text-transform: uppercase;
+      letter-spacing: calc(0.6px * var(--s, 1));
     }
 
     .grid-4col {
       display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      column-gap: calc(24px * var(--s, 1));
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      column-gap: calc(26px * var(--s, 1));
       row-gap: calc(4px * var(--s, 1));
     }
 
     .grid-3col-band {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
+      grid-template-columns: repeat(3, minmax(0, 1fr));
       column-gap: calc(24px * var(--s, 1));
       row-gap: calc(4px * var(--s, 1));
     }
 
     .menu-band-card.combos-band {
       margin-top: 0;
-      margin-bottom: calc(8px * var(--s, 1));
+      margin-bottom: calc(10px * var(--s, 1));
     }
 
     .grid-3col-combos {
       display: grid;
-      grid-template-columns: 1fr 1fr 1fr;
-      column-gap: calc(40px * var(--s, 1));
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      column-gap: calc(24px * var(--s, 1));
       align-items: start;
+      padding: 0 calc(4px * var(--s, 1));
+    }
+
+    .grid-4col-adds {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      column-gap: calc(24px * var(--s, 1));
+      align-items: start;
+      padding: 0 calc(4px * var(--s, 1));
     }
 
     .combos-col {
       display: flex;
       flex-direction: column;
-      gap: calc(4px * var(--s, 1));
+      gap: calc(3.5px * var(--s, 1));
       min-width: 0;
+      overflow: hidden;
     }
 
     .col-items.col-items-stacked {
@@ -676,64 +758,90 @@ studio_html = """<!DOCTYPE html>
     }
 
     .col-header.sub-section-header {
-      margin-top: calc(22px * var(--s, 1));
-      margin-left: calc(-14px * var(--s, 1));
-      margin-right: calc(-14px * var(--s, 1));
-      padding-top: calc(14px * var(--s, 1));
-      padding-left: calc(14px * var(--s, 1));
-      padding-right: calc(14px * var(--s, 1));
-      border-top: calc(3.5px * var(--s, 1)) solid var(--accent-color, #ffffff);
+      margin-top: calc(14px * var(--s, 1));
+      margin-bottom: calc(7px * var(--s, 1));
     }
 
-    /* 3 Colunas Principais */
+    .col-header.sub-section-header.combos-sub-header {
+      margin-top: calc(10px * var(--s, 1));
+      margin-bottom: calc(6px * var(--s, 1));
+    }
+
+    .col-title-group {
+      display: flex;
+      align-items: baseline;
+      gap: calc(7px * var(--s, 1));
+      min-width: 0;
+      flex-wrap: nowrap;
+    }
+
+    .col-inline-sub {
+      font-size: calc(10.5px * var(--s, 1) * var(--f-scale, 1));
+      font-weight: 700;
+      text-transform: uppercase;
+      color: #94a3b8;
+      background: transparent;
+      border: none;
+      padding: 0;
+      white-space: nowrap;
+      letter-spacing: calc(0.4px * var(--s, 1));
+    }
+
+    /* 3 Colunas Principais (Editorial Limpo sem caixas pesadas) */
     .menu-columns-3 {
       display: grid;
-      grid-template-columns: 1fr 1fr 1fr;
-      gap: calc(12px * var(--s, 1));
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: calc(20px * var(--s, 1));
       flex: 1;
       min-height: 0;
     }
 
     .menu-col-card {
-      background: linear-gradient(180deg, var(--bg-card, #0e2038) 0%, #091526 100%);
-      border-radius: calc(8px * var(--s, 1));
-      padding: calc(9px * var(--s, 1)) calc(14px * var(--s, 1));
-      border: 1px solid #26436e;
-      border-top: calc(3.5px * var(--s, 1)) solid var(--accent-color, #ffffff);
+      background: transparent;
+      border-radius: 0;
+      padding: 0;
+      border: none;
       height: 100%;
+      min-width: 0;
+      overflow: hidden;
       display: flex;
       flex-direction: column;
-      box-shadow: 0 calc(4px * var(--s, 1)) calc(14px * var(--s, 1)) rgba(0, 0, 0, 0.35);
+      box-shadow: none;
     }
 
     .col-header {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      border-bottom: 1px solid #26436e;
-      padding-bottom: calc(5px * var(--s, 1));
-      margin-bottom: calc(8px * var(--s, 1));
+      background: var(--bg-card, #122036);
+      border-bottom: 1px solid #243b5e;
+      padding: calc(5px * var(--s, 1)) calc(10px * var(--s, 1));
+      margin-bottom: calc(7px * var(--s, 1));
+      border-radius: calc(3px * var(--s, 1));
       flex-shrink: 0;
     }
 
     .col-title {
-      font-size: calc(17px * var(--s, 1) * var(--f-scale, 1));
+      font-size: calc(14.5px * var(--s, 1) * var(--f-scale, 1));
       font-weight: 900;
       text-transform: uppercase;
       color: #ffffff;
-      letter-spacing: calc(1px * var(--s, 1));
+      letter-spacing: calc(0.9px * var(--s, 1));
       display: flex;
       align-items: center;
-      gap: calc(7px * var(--s, 1));
+      gap: calc(8px * var(--s, 1));
+      white-space: nowrap;
     }
 
     .col-count {
       font-size: calc(11px * var(--s, 1) * var(--f-scale, 1));
       font-weight: 800;
-      color: #ffffff;
-      background: rgba(255, 255, 255, 0.1);
-      padding: calc(1.5px * var(--s, 1)) calc(7px * var(--s, 1));
-      border-radius: calc(4px * var(--s, 1));
+      color: #cbd5e1;
+      background: transparent;
+      padding: 0;
+      text-transform: uppercase;
+      letter-spacing: calc(0.5px * var(--s, 1));
+      white-space: nowrap;
     }
 
     .col-items {
@@ -742,6 +850,7 @@ studio_html = """<!DOCTYPE html>
       justify-content: flex-start;
       flex: 1;
       gap: calc(var(--line-gap, 7) * 1px * var(--s, 1));
+      padding: 0 calc(4px * var(--s, 1));
     }
 
     .col-items.compact-list {
@@ -752,14 +861,20 @@ studio_html = """<!DOCTYPE html>
       display: flex;
       flex-direction: column;
       justify-content: center;
+      min-width: 0;
     }
 
     .m-row {
       display: flex;
       justify-content: space-between;
       align-items: baseline;
+      gap: calc(4px * var(--s, 1));
       width: 100%;
-      white-space: nowrap;
+      min-width: 0;
+      font-size: calc(14px * var(--s, 1) * var(--f-scale, 1));
+    }
+
+    .adds-band .m-row {
       font-size: calc(13.2px * var(--s, 1) * var(--f-scale, 1));
     }
 
@@ -770,15 +885,15 @@ studio_html = """<!DOCTYPE html>
     .m-left {
       display: flex;
       align-items: baseline;
-      overflow: hidden;
-      white-space: nowrap;
+      min-width: 0;
+      flex: 0 1 auto;
     }
 
     .m-num {
       display: inline-block;
       color: #ffffff;
       font-weight: 900;
-      font-size: calc(13px * var(--s, 1) * var(--f-scale, 1));
+      font-size: calc(13.6px * var(--s, 1) * var(--f-scale, 1));
       margin-right: calc(5px * var(--s, 1));
       flex-shrink: 0;
       font-variant-numeric: tabular-nums;
@@ -788,35 +903,58 @@ studio_html = """<!DOCTYPE html>
       font-weight: 800;
       color: #ffffff;
       text-transform: uppercase;
-      white-space: nowrap;
+      white-space: normal;
+      overflow-wrap: break-word;
+      line-height: 1.15;
     }
 
     .m-dots {
-      flex: 1;
-      border-bottom: 1px dotted rgba(255, 255, 255, 0.35);
-      margin: 0 calc(7px * var(--s, 1));
+      flex: 1 0 calc(8px * var(--s, 1));
+      border-bottom: 1px dashed rgba(148, 163, 184, 0.3);
+      margin: 0 calc(6px * var(--s, 1));
       min-width: calc(6px * var(--s, 1));
     }
 
     .m-price {
       font-weight: 900;
-      color: var(--price-color, #ffffff);
-      font-size: calc(14px * var(--s, 1) * var(--f-scale, 1));
+      color: var(--price-color, #fbbf24);
+      font-size: calc(14.4px * var(--s, 1) * var(--f-scale, 1));
       white-space: nowrap;
       flex-shrink: 0;
       font-variant-numeric: tabular-nums;
+      display: inline-flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: calc(5px * var(--s, 1));
+      min-width: calc(76px * var(--s, 1) * var(--f-scale, 1));
+    }
+
+    .m-price .p-cur {
+      text-align: left;
+      flex-shrink: 0;
+    }
+
+    .m-price .p-val {
+      text-align: right;
+      flex: 1;
+    }
+
+    .adds-band .m-price {
+      font-size: calc(13.6px * var(--s, 1) * var(--f-scale, 1));
+      min-width: calc(64px * var(--s, 1) * var(--f-scale, 1));
     }
 
     .compact-list .m-price {
       font-size: calc(12.8px * var(--s, 1) * var(--f-scale, 1));
+      min-width: calc(66px * var(--s, 1) * var(--f-scale, 1));
     }
 
     .m-desc {
       font-size: calc(10.2px * var(--s, 1) * var(--f-scale, 1));
-      color: #cbd5e1;
+      color: #94a3b8;
       font-weight: 600;
-      margin-top: calc(0.5px * var(--s, 1));
-      line-height: 1.1;
+      margin-top: calc(1px * var(--s, 1));
+      line-height: 1.15;
       text-transform: uppercase;
       padding-left: calc(2px * var(--s, 1));
       white-space: normal;
@@ -824,44 +962,43 @@ studio_html = """<!DOCTYPE html>
 
     /* Sub-bloco de Polpas e QR Code Wi-Fi na Coluna de Sucos */
     .polpas-box {
-      background: rgba(6, 13, 24, 0.75);
-      border: 1px solid #26436e;
-      border-radius: calc(6px * var(--s, 1));
-      padding: calc(10px * var(--s, 1)) calc(12px * var(--s, 1));
-      margin-top: calc(10px * var(--s, 1));
+      background: rgba(18, 32, 54, 0.65);
+      border: 1px solid #243b5e;
+      border-radius: calc(4px * var(--s, 1));
+      padding: calc(9px * var(--s, 1)) calc(12px * var(--s, 1));
+      margin-top: calc(12px * var(--s, 1));
     }
 
     .polpas-title {
-      font-size: calc(12px * var(--s, 1) * var(--f-scale, 1));
+      font-size: calc(11.5px * var(--s, 1) * var(--f-scale, 1));
       font-weight: 900;
-      color: #ffffff;
+      color: var(--accent-color, #f59e0b);
       text-transform: uppercase;
       letter-spacing: calc(0.8px * var(--s, 1));
-      margin-bottom: calc(8px * var(--s, 1));
-      border-bottom: 1px dashed #3b5a8a;
+      margin-bottom: calc(7px * var(--s, 1));
+      border-bottom: 1px solid #243b5e;
       padding-bottom: calc(4px * var(--s, 1));
     }
 
     .polpas-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      column-gap: calc(12px * var(--s, 1));
-      row-gap: calc(6px * var(--s, 1));
+      column-gap: calc(14px * var(--s, 1));
+      row-gap: calc(5px * var(--s, 1));
     }
 
     .polpa-item {
-      font-size: calc(12.5px * var(--s, 1) * var(--f-scale, 1));
-      font-weight: 800;
-      color: #ffffff;
-      text-transform: uppercase;
+      font-size: calc(12px * var(--s, 1) * var(--f-scale, 1));
+      font-weight: 700;
+      color: #e2e8f0;
       display: flex;
       align-items: center;
     }
 
     .polpa-item::before {
       content: "•";
-      color: #ffffff;
-      margin-right: calc(5px * var(--s, 1));
+      color: var(--accent-color, #f59e0b);
+      margin-right: calc(6px * var(--s, 1));
       font-size: calc(14px * var(--s, 1));
     }
 
@@ -916,10 +1053,15 @@ studio_html = """<!DOCTYPE html>
       justify-content: space-between;
       align-items: center;
       border-top: 1px solid #1e3458;
-      padding-top: calc(4px * var(--s, 1));
+      padding-top: calc(5px * var(--s, 1));
       font-size: calc(11px * var(--s, 1) * var(--f-scale, 1));
       color: #94a3b8;
       flex-shrink: 0;
+    }
+
+    .menu-footer .footer-notice {
+      color: var(--accent-color, #f59e0b);
+      font-weight: 800;
     }
 
     .toast-msg {
@@ -945,6 +1087,87 @@ studio_html = """<!DOCTYPE html>
       transform: translateY(0);
     }
 
+    .pdf-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.85);
+      backdrop-filter: blur(4px);
+      z-index: 10000;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+    }
+    .pdf-modal-backdrop.open {
+      display: flex;
+    }
+    .pdf-modal {
+      width: min(1320px, 96vw);
+      height: 92vh;
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 12px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 25px 60px rgba(0,0,0,0.65);
+    }
+    .pdf-modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 18px;
+      background: #090e1a;
+      border-bottom: 1px solid #1e293b;
+      flex-shrink: 0;
+    }
+    .pdf-modal-title {
+      font-size: 14px;
+      font-weight: 800;
+      color: #f8fafc;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .pdf-modal-sub {
+      font-size: 11px;
+      color: #94a3b8;
+      font-weight: 500;
+    }
+    .pdf-modal-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .pdf-modal-body {
+      flex: 1;
+      background: #1e293b;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .pdf-modal-frame {
+      width: 100%;
+      height: 100%;
+      border: none;
+      background: #334155;
+    }
+    .pdf-modal-loading {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      color: #e2e8f0;
+      font-size: 14px;
+      font-weight: 700;
+      background: rgba(15, 23, 42, 0.9);
+    }
+
     /* =========================================================================
        MODO DE IMPRESSÃO / EXPORTAÇÃO PDF PARA GRÁFICA
        ========================================================================= */
@@ -955,7 +1178,7 @@ studio_html = """<!DOCTYPE html>
         overflow: visible !important;
         display: block !important;
       }
-      .app-topbar, .editor-sidebar, .preview-toolbar, .page-label, .toast-msg {
+      .app-topbar, .editor-sidebar, .preview-toolbar, .page-label, .toast-msg, .pdf-modal-backdrop {
         display: none !important;
       }
       .app-workspace, .preview-stage, .preview-scroll, .page-wrapper {
@@ -980,6 +1203,7 @@ studio_html = """<!DOCTYPE html>
   <!-- BARRA SUPERIOR -->
   <div class="app-topbar">
     <div class="app-brand">
+      <a class="btn btn-sm" href="/" style="text-decoration:none;" title="Voltar para a tela inicial">← Início</a>
       <img id="topbar-logo" src="" alt="Arena Juvenal">
       <div>
         <div class="app-brand-title">ARENA JUVENAL — STUDIO DE CARDÁPIOS</div>
@@ -994,6 +1218,7 @@ studio_html = """<!DOCTYPE html>
         <input type="file" accept=".json" style="display:none" onchange="importJSON(event)">
       </label>
       <button class="btn" onclick="saveToServer()">✔️ Salvar Alterações</button>
+      <button class="btn" onclick="previewPrintPDF()" style="border-color:#38bdf8;color:#7dd3fc;" title="Visualizar como o PDF ficará antes de baixar">👁️ Visualizar PDF</button>
       <button class="btn btn-primary" onclick="generatePrintPDF()">🖨️ Gerar PDF para Gráfica</button>
     </div>
   </div>
@@ -1007,15 +1232,16 @@ studio_html = """<!DOCTYPE html>
         <button class="nav-tab" onclick="switchTab('style')">🎨 Visual & Marca</button>
         <button class="nav-tab" onclick="switchTab('sheet')">📊 Planilha & Google Sheets</button>
         <button class="nav-tab" onclick="switchTab('adicionais')">➕ Adicionais</button>
-        <button class="nav-tab" onclick="switchTab('porcoes')">🍟 01-13 Porções</button>
-        <button class="nav-tab" onclick="switchTab('dog_salsicha')">🌭 14-22 Dog</button>
-        <button class="nav-tab" onclick="switchTab('xdog_hamburguer')">🍔 23-33 X-Dog</button>
-        <button class="nav-tab" onclick="switchTab('combos')">🔥 93-100 Combos</button>
+        <button class="nav-tab" onclick="switchTab('porcoes')">🍟 01-15 Porções</button>
+        <button class="nav-tab" onclick="switchTab('combos')">🔥 14-22 Combos</button>
+        <button class="nav-tab" onclick="switchTab('combos_duo')">👥 23-31 Combo Duo</button>
+        <button class="nav-tab" onclick="switchTab('dog_salsicha')">🌭 34-42 Dog</button>
+        <button class="nav-tab" onclick="switchTab('xdog_hamburguer')">🍔 43-53 X-Dog</button>
         <button class="nav-tab" onclick="switchTab('almoco')">🍽️ Almoço</button>
-        <button class="nav-tab" onclick="switchTab('crepes')">🥞 34-42 Crepes</button>
-        <button class="nav-tab" onclick="switchTab('sucos')">🧃 43-46 Sucos</button>
-        <button class="nav-tab" onclick="switchTab('cervejas_drinks')">🍺 47-65 Cervejas</button>
-        <button class="nav-tab" onclick="switchTab('bebidas_sem_alcool')">🥤 66-90 Bebidas</button>
+        <button class="nav-tab" onclick="switchTab('crepes')">🥞 54-68 Crepes</button>
+        <button class="nav-tab" onclick="switchTab('sucos')">🧃 69-72 Sucos</button>
+        <button class="nav-tab" onclick="switchTab('cervejas_drinks')">🍺 73-92 Cervejas</button>
+        <button class="nav-tab" onclick="switchTab('bebidas_sem_alcool')">🥤 93-117 Bebidas</button>
       </div>
 
       <div class="editor-body" id="editor-content">
@@ -1040,7 +1266,7 @@ studio_html = """<!DOCTYPE html>
       <div class="preview-scroll" id="preview-scroll">
         <!-- PÁGINA 1: FRENTE -->
         <div class="page-wrapper" id="wrapper-front">
-          <div class="page-label">Página 1 — Frente do Cardápio (Porções, Dogs, Combos da Arena + Adicionais + Almoço)</div>
+          <div class="page-label">Página 1 — Frente do Cardápio (Porções, Combos da Arena, Dogs + Adicionais)</div>
           <div class="scale-container" id="scale-front">
             <div class="menu-sheet" id="sheet-front"></div>
           </div>
@@ -1048,7 +1274,7 @@ studio_html = """<!DOCTYPE html>
 
         <!-- PÁGINA 2: VERSO -->
         <div class="page-wrapper" id="wrapper-back">
-          <div class="page-label">Página 2 — Verso do Cardápio (Itens 34 ao 90 + Polpas + Conectividade)</div>
+          <div class="page-label">Página 2 — Verso do Cardápio (Almoço, Crepes, Sucos, Bebidas + Conectividade)</div>
           <div class="scale-container" id="scale-back">
             <div class="menu-sheet" id="sheet-back"></div>
           </div>
@@ -1058,6 +1284,27 @@ studio_html = """<!DOCTYPE html>
   </div>
 
   <div class="toast-msg" id="toast">Salvo com sucesso!</div>
+
+  <!-- MODAL DE PRÉ-VISUALIZAÇÃO DO PDF -->
+  <div class="pdf-modal-backdrop" id="pdf-preview-modal" onclick="if(event.target===this) closePdfPreviewModal()">
+    <div class="pdf-modal">
+      <div class="pdf-modal-header">
+        <div>
+          <div class="pdf-modal-title">👁️ Pré-visualização do PDF — Cardápio</div>
+          <div class="pdf-modal-sub" id="pdf-modal-subtitle">Verifique o layout, cortes e textos antes de baixar o arquivo final.</div>
+        </div>
+        <div class="pdf-modal-actions">
+          <button class="btn" id="btn-pdf-newtab" onclick="openPreviewedPdfNewTab()" title="Abrir PDF em uma nova aba">↗️ Nova Aba</button>
+          <button class="btn btn-primary" id="btn-pdf-download" onclick="downloadPreviewedPdf()" title="Baixar este PDF">⬇️ Baixar PDF</button>
+          <button class="btn" onclick="closePdfPreviewModal()" title="Fechar visualização (ESC)">✕ Fechar</button>
+        </div>
+      </div>
+      <div class="pdf-modal-body">
+        <div class="pdf-modal-loading" id="pdf-modal-loading">⏳ Renderizando PDF vetorial para visualização...</div>
+        <iframe class="pdf-modal-frame" id="pdf-modal-frame" title="Pré-visualização do PDF"></iframe>
+      </div>
+    </div>
+  </div>
 
   <script>
     // Dados iniciais carregados do banco JSON
@@ -1109,6 +1356,85 @@ studio_html = """<!DOCTYPE html>
         }
       } catch (e) {}
       if (!silent) showToast('✔️ Alterações salvas localmente!');
+    }
+
+    let currentPreviewPdfUrl = null;
+    let currentPreviewPdfFilename = 'Cardapio_Arena_Juvenal.pdf';
+
+    function closePdfPreviewModal() {
+      const modal = document.getElementById('pdf-preview-modal');
+      const frame = document.getElementById('pdf-modal-frame');
+      if (modal) modal.classList.remove('open');
+      if (frame) frame.src = 'about:blank';
+      if (currentPreviewPdfUrl) {
+        URL.revokeObjectURL(currentPreviewPdfUrl);
+        currentPreviewPdfUrl = null;
+      }
+    }
+
+    function openPreviewedPdfNewTab() {
+      if (currentPreviewPdfUrl) {
+        window.open(currentPreviewPdfUrl, '_blank');
+      }
+    }
+
+    function downloadPreviewedPdf() {
+      if (!currentPreviewPdfUrl) return;
+      const a = document.createElement('a');
+      a.href = currentPreviewPdfUrl;
+      a.download = currentPreviewPdfFilename;
+      a.click();
+      showToast('🖨️ PDF baixado com sucesso!');
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        const modal = document.getElementById('pdf-preview-modal');
+        if (modal && modal.classList.contains('open')) {
+          closePdfPreviewModal();
+        }
+      }
+    });
+
+    async function previewPrintPDF() {
+      const modal = document.getElementById('pdf-preview-modal');
+      const frame = document.getElementById('pdf-modal-frame');
+      const loading = document.getElementById('pdf-modal-loading');
+      const subtitle = document.getElementById('pdf-modal-subtitle');
+      const presetName = STATE.settings.preset || 'Personalizado';
+      currentPreviewPdfFilename = `Cardapio_Arena_Juvenal_${presetName}_${STATE.settings.width_mm}x${STATE.settings.height_mm}mm.pdf`;
+
+      if (subtitle) {
+        subtitle.textContent = `${presetName} (${STATE.settings.width_mm}×${STATE.settings.height_mm}mm) — Conferência fiel do PDF antes da exportação.`;
+      }
+      if (currentPreviewPdfUrl) {
+        URL.revokeObjectURL(currentPreviewPdfUrl);
+        currentPreviewPdfUrl = null;
+      }
+      if (frame) frame.src = 'about:blank';
+      if (loading) loading.style.display = 'flex';
+      if (modal) modal.classList.add('open');
+
+      try {
+        const res = await fetch('/api/preview-pdf', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(STATE)
+        });
+        if (res.ok) {
+          const blob = await res.blob();
+          currentPreviewPdfUrl = URL.createObjectURL(blob);
+          if (frame) frame.src = currentPreviewPdfUrl;
+          if (loading) loading.style.display = 'none';
+          return;
+        }
+        const err = await res.json().catch(() => ({}));
+        closePdfPreviewModal();
+        showToast('❌ Erro ao visualizar PDF: ' + (err.error || res.status));
+      } catch (e) {
+        closePdfPreviewModal();
+        showToast('❌ Falha de conexão ao gerar visualização do PDF.');
+      }
     }
 
     async function generatePrintPDF() {
@@ -1194,7 +1520,11 @@ studio_html = """<!DOCTYPE html>
     async function syncFromLocalSheet() {
       try {
         showToast('⏳ Lendo planilha_cardapio.csv da pasta do projeto...');
-        const res = await fetch('/api/sheet/sync-local', { method: 'POST' });
+        const res = await fetch('/api/sheet/sync-local', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ current_data: STATE })
+        });
         const json = await res.json();
         if (!res.ok) {
           alert(json.error || 'Erro ao sincronizar planilha local.');
@@ -1219,7 +1549,7 @@ studio_html = """<!DOCTYPE html>
         const res = await fetch('/api/sheet/upload-csv', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ csv_text: text })
+          body: JSON.stringify({ csv_text: text, current_data: STATE })
         });
         const json = await res.json();
         if (!res.ok) {
@@ -1255,7 +1585,8 @@ studio_html = """<!DOCTYPE html>
           body: JSON.stringify({
             sheet_url: url,
             price_mode: priceMode,
-            add_new_items: addNewItems
+            add_new_items: addNewItems,
+            current_data: STATE
           })
         });
         const json = await res.json();
@@ -1354,8 +1685,8 @@ studio_html = """<!DOCTYPE html>
         STATE.settings.accent_color = '#22c55e';
         STATE.settings.price_color = '#4ade80';
       } else if (theme === 'arena-gold') {
-        STATE.settings.bg_primary = '#080c14';
-        STATE.settings.bg_card = '#111a2e';
+        STATE.settings.bg_primary = '#0b1424';
+        STATE.settings.bg_card = '#122036';
         STATE.settings.accent_color = '#f59e0b';
         STATE.settings.price_color = '#fbbf24';
       }
@@ -1471,9 +1802,9 @@ studio_html = """<!DOCTYPE html>
             <div class="field-group">
               <label>Tema de Cores</label>
               <select class="field-select" onchange="applyThemePreset(this.value)">
-                <option value="arena-white" ${s.theme === 'arena-white' ? 'selected' : ''}>Original Arena Juvenal (Azul Marinho & Branco Negrito)</option>
+                <option value="arena-gold" ${s.theme === 'arena-gold' ? 'selected' : ''}>✨ Editorial Arena (Azul Noturno & Dourado)</option>
+                <option value="arena-white" ${s.theme === 'arena-white' ? 'selected' : ''}>Clássico Arena Juvenal (Azul Marinho & Branco)</option>
                 <option value="arena-neon" ${s.theme === 'arena-neon' ? 'selected' : ''}>Dark Esportivo (Azul Marinho & Verde Arena)</option>
-                <option value="arena-gold" ${s.theme === 'arena-gold' ? 'selected' : ''}>Gastronomia Premium (Azul Noturno & Dourado)</option>
               </select>
             </div>
             <div class="form-grid-2">
@@ -1601,26 +1932,38 @@ studio_html = """<!DOCTYPE html>
       }
 
       // Editor de listas de itens
-      const sectionLabels = {
-        adicionais: '➕ Adicionais (Faixa Inferior — Frente)',
-        porcoes: '🍟 Porções (Coluna 1 — Frente)',
-        dog_salsicha: '🌭 Dog Salsicha (Coluna 2 — Frente)',
-        xdog_hamburguer: '🍔 X Dog Hambúrguer (Coluna 3 — Frente)',
-        combos: '🔥 Combos da Arena (Topo da Frente)',
-        almoco: '🍽️ Almoço (Rodapé da Frente)',
-        crepes: '🥞 Crepe Suíço (Coluna 1 Topo — Verso)',
-        sucos: '🧃 Sucos & Sabores de Polpas (Coluna 1 Base — Verso)',
-        cervejas_drinks: '🍺 Cervejas & Drinks (Coluna 2 — Verso)',
-        bebidas_sem_alcool: '🥤 Bebidas Sem Álcool (Coluna 3 — Verso)'
+      const cfg = SECTION_CONFIG[currentTab] || {
+        icon: '📋',
+        posLabel: '',
+        titleKey: `${currentTab}_title`,
+        defaultTitle: currentTab,
+        subKey: `${currentTab}_subtitle`,
+        defaultSub: '',
+        subLabel: 'Subtítulo'
       };
+      const curTitle = getMetaText(cfg.titleKey, cfg.defaultTitle);
+      const curSub = getMetaText(cfg.subKey, cfg.defaultSub);
+      const headerLabel = `${cfg.icon} ${curTitle.trim() || cfg.defaultTitle}${cfg.posLabel ? ` (${cfg.posLabel})` : ''}`;
 
-      const list = STATE[currentTab] || [];
-      const hasNum = ['porcoes', 'dog_salsicha', 'xdog_hamburguer', 'crepes', 'sucos', 'cervejas_drinks', 'bebidas_sem_alcool', 'combos'].includes(currentTab);
+      const list = getSectionList(currentTab);
+      const hasNum = ['porcoes', 'dog_salsicha', 'xdog_hamburguer', 'crepes', 'sucos', 'cervejas_drinks', 'bebidas_sem_alcool', 'combos', 'combos_duo'].includes(currentTab);
 
       let html = `
         <div class="editor-section-title">
-          <span>${sectionLabels[currentTab] || currentTab}</span>
+          <span id="active-section-title-text">${escAttr(headerLabel)}</span>
           <button class="btn btn-sm btn-primary" onclick="addItem('${currentTab}', ${hasNum})">+ Novo Item</button>
+        </div>
+        <div class="form-card" style="margin-bottom:4px;">
+          <div class="form-grid-2">
+            <div class="field-group">
+              <label>✏️ Título no Cardápio</label>
+              <input class="field-input" value="${escAttr(curTitle)}" placeholder="${escAttr(cfg.defaultTitle)}" oninput="updateSectionMeta('${currentTab}', '${cfg.titleKey}', this.value)">
+            </div>
+            <div class="field-group">
+              <label>🏷️ ${cfg.subLabel}</label>
+              <input class="field-input" value="${escAttr(curSub)}" placeholder="${escAttr(cfg.defaultSub || 'Opcional')}" oninput="updateSectionMeta('${currentTab}', '${cfg.subKey}', this.value)">
+            </div>
+          </div>
         </div>
       `;
 
@@ -1629,9 +1972,9 @@ studio_html = """<!DOCTYPE html>
           html += `
             <div class="item-editor-card">
               <div class="item-editor-top">
-                <input class="field-input" value="${item.num || ''}" placeholder="Nº" title="Digite o novo número e pressione Enter para reposicionar na sequência" onchange="changeItemNumber('${currentTab}', ${idx}, this.value)">
-                <input class="field-input" value="${item.name || ''}" placeholder="Nome do item" oninput="updateItem('${currentTab}', ${idx}, 'name', this.value)">
-                <input class="field-input" value="${item.price || ''}" placeholder="Preço" oninput="updateItem('${currentTab}', ${idx}, 'price', this.value)">
+                <input class="field-input" value="${escAttr(item.num || '')}" placeholder="Nº" title="Digite o novo número e pressione Enter para reposicionar na sequência" onchange="changeItemNumber('${currentTab}', ${idx}, this.value)">
+                <input class="field-input" value="${escAttr(item.name || '')}" placeholder="Nome do item" oninput="updateItem('${currentTab}', ${idx}, 'name', this.value)">
+                <input class="field-input" value="${escAttr(item.price || '')}" placeholder="Preço" oninput="updateItem('${currentTab}', ${idx}, 'price', this.value)">
                 <div class="item-actions">
                   <button class="btn btn-icon" onclick="moveItem('${currentTab}', ${idx}, -1)" title="Subir na sequência" ${idx === 0 ? 'disabled style="opacity:0.35;cursor:default;"' : ''}>↑</button>
                   <button class="btn btn-icon" onclick="moveItem('${currentTab}', ${idx}, 1)" title="Descer na sequência" ${idx === list.length - 1 ? 'disabled style="opacity:0.35;cursor:default;"' : ''}>↓</button>
@@ -1639,15 +1982,15 @@ studio_html = """<!DOCTYPE html>
                   <button class="btn btn-icon btn-danger" onclick="removeItem('${currentTab}', ${idx})" title="Remover item">✕</button>
                 </div>
               </div>
-              <input class="field-input" style="font-size:11.5px;color:#cbd5e1;" value="${item.desc || ''}" placeholder="Descrição / Ingredientes (opcional)" oninput="updateItem('${currentTab}', ${idx}, 'desc', this.value)">
+              <input class="field-input" style="font-size:11.5px;color:#cbd5e1;" value="${escAttr(item.desc || '')}" placeholder="Descrição / Ingredientes (opcional)" oninput="updateItem('${currentTab}', ${idx}, 'desc', this.value)">
             </div>
           `;
         } else {
           html += `
             <div class="item-editor-card">
               <div class="item-editor-top no-num">
-                <input class="field-input" value="${item.name || ''}" placeholder="Nome" oninput="updateItem('${currentTab}', ${idx}, 'name', this.value)">
-                <input class="field-input" value="${item.price || ''}" placeholder="Preço" oninput="updateItem('${currentTab}', ${idx}, 'price', this.value)">
+                <input class="field-input" value="${escAttr(item.name || '')}" placeholder="Nome" oninput="updateItem('${currentTab}', ${idx}, 'name', this.value)">
+                <input class="field-input" value="${escAttr(item.price || '')}" placeholder="Preço" oninput="updateItem('${currentTab}', ${idx}, 'price', this.value)">
                 <div class="item-actions">
                   <button class="btn btn-icon" onclick="moveItem('${currentTab}', ${idx}, -1)" title="Subir" ${idx === 0 ? 'disabled style="opacity:0.35;cursor:default;"' : ''}>↑</button>
                   <button class="btn btn-icon" onclick="moveItem('${currentTab}', ${idx}, 1)" title="Descer" ${idx === list.length - 1 ? 'disabled style="opacity:0.35;cursor:default;"' : ''}>↓</button>
@@ -1676,21 +2019,248 @@ studio_html = """<!DOCTYPE html>
       container.innerHTML = html;
     }
 
+    const SECTION_CONFIG = {
+      adicionais: {
+        icon: '➕',
+        posLabel: 'Faixa Inferior — Frente',
+        titleKey: 'adicionais_title',
+        defaultTitle: 'Adicionais',
+        subKey: 'adicionais_subtitle',
+        defaultSub: 'Turbine seu Lanche ou Porção',
+        subLabel: 'Subtítulo da Seção'
+      },
+      porcoes: {
+        icon: '🍟',
+        posLabel: 'Topo da Frente',
+        titleKey: 'porcoes_title',
+        defaultTitle: 'Porções',
+        subKey: 'porcoes_subtitle',
+        defaultSub: '',
+        subLabel: 'Subtítulo (vazio = numeração automática)'
+      },
+      combos: {
+        icon: '🔥',
+        posLabel: 'Coluna 1 Topo — Frente',
+        titleKey: 'combos_title',
+        defaultTitle: 'Combos da Arena',
+        subKey: 'combos_inline_sub',
+        defaultSub: 'Batata + Refrigerante Lata',
+        subLabel: 'Etiqueta ao lado do Título'
+      },
+      combos_duo: {
+        icon: '👥',
+        posLabel: 'Coluna 1 Base — Frente',
+        titleKey: 'combos_duo_title',
+        defaultTitle: 'Combo Duo',
+        subKey: 'combos_duo_inline_sub',
+        defaultSub: '2 Batatas + 1 Refrigerante 600ml',
+        subLabel: 'Etiqueta ao lado do Título'
+      },
+      dog_salsicha: {
+        icon: '🌭',
+        posLabel: 'Coluna 2 — Frente',
+        titleKey: 'dog_salsicha_title',
+        defaultTitle: 'Dog Salsicha',
+        subKey: 'dog_salsicha_subtitle',
+        defaultSub: 'Duplo Salsicha',
+        subLabel: 'Subtítulo da Coluna'
+      },
+      xdog_hamburguer: {
+        icon: '🍔',
+        posLabel: 'Coluna 3 — Frente',
+        titleKey: 'xdog_hamburguer_title',
+        defaultTitle: 'X Dog Hambúrguer',
+        subKey: 'xdog_hamburguer_subtitle',
+        defaultSub: 'Burger 160g',
+        subLabel: 'Subtítulo da Coluna'
+      },
+      almoco: {
+        icon: '🍽️',
+        posLabel: 'Topo do Verso',
+        titleKey: 'lunch_title',
+        defaultTitle: 'Almoço',
+        subKey: 'lunch_subtitle',
+        defaultSub: '(Segunda a Sábado das 11:00 às 14:00)',
+        subLabel: 'Subtítulo / Horário'
+      },
+      crepes: {
+        icon: '🥞',
+        posLabel: 'Coluna 1 Topo — Verso',
+        titleKey: 'crepe_title',
+        defaultTitle: 'Crepe Suíço',
+        subKey: 'crepe_subtitle',
+        defaultSub: 'Salgados R$ 12,00  |  Doces R$ 14,00',
+        subLabel: 'Subtítulo da Coluna'
+      },
+      sucos: {
+        icon: '🧃',
+        posLabel: 'Coluna 1 Base — Verso',
+        titleKey: 'sucos_title',
+        defaultTitle: 'Sucos Naturais',
+        subKey: 'sucos_subtitle',
+        defaultSub: 'Copo & Jarra',
+        subLabel: 'Subtítulo da Seção'
+      },
+      cervejas_drinks: {
+        icon: '🍺',
+        posLabel: 'Coluna 2 — Verso',
+        titleKey: 'cervejas_drinks_title',
+        defaultTitle: 'Cervejas & Drinks',
+        subKey: 'cervejas_drinks_subtitle',
+        defaultSub: 'Geladas & Doses',
+        subLabel: 'Subtítulo da Coluna'
+      },
+      bebidas_sem_alcool: {
+        icon: '🥤',
+        posLabel: 'Coluna 3 — Verso',
+        titleKey: 'bebidas_sem_alcool_title',
+        defaultTitle: 'Bebidas Sem Álcool',
+        subKey: 'bebidas_sem_alcool_subtitle',
+        defaultSub: 'Lata, 600ml & 2L',
+        subLabel: 'Subtítulo da Coluna'
+      }
+    };
+
+    function escAttr(val) {
+      return String(val ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/"/g, '&quot;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+    }
+
+    function getMetaText(key, fallback) {
+      const m = STATE.meta || {};
+      if (Object.prototype.hasOwnProperty.call(m, key) && m[key] !== null && m[key] !== undefined) {
+        return String(m[key]);
+      }
+      return fallback;
+    }
+
+    function isDuoCombo(item) {
+      if (!item) return false;
+      if (item.group === 'duo') return true;
+      if (item.group === 'indiv') return false;
+      return String(item.name || '').toUpperCase().split(/\\s+/).includes('DUO');
+    }
+
+    function getSectionList(section) {
+      if (section === 'combos') {
+        return (STATE.combos || []).filter(c => !isDuoCombo(c));
+      }
+      if (section === 'combos_duo') {
+        return (STATE.combos || []).filter(c => isDuoCombo(c));
+      }
+      return STATE[section] || [];
+    }
+
+    function setSectionList(section, newList) {
+      if (section === 'combos') {
+        const duo = (STATE.combos || []).filter(c => isDuoCombo(c));
+        newList.forEach(it => { it.group = 'indiv'; });
+        STATE.combos = [...newList, ...duo];
+        return;
+      }
+      if (section === 'combos_duo') {
+        const indiv = (STATE.combos || []).filter(c => !isDuoCombo(c));
+        newList.forEach(it => { it.group = 'duo'; });
+        STATE.combos = [...indiv, ...newList];
+        return;
+      }
+      STATE[section] = newList;
+    }
+
+    let lastComputedRanges = {};
+
+    function updateTabLabels() {
+      const ranges = lastComputedRanges || {};
+      const shortTitle = (sec, fallback) => {
+        const cfg = SECTION_CONFIG[sec];
+        const raw = cfg ? getMetaText(cfg.titleKey, cfg.defaultTitle).trim() : fallback;
+        return raw || fallback;
+      };
+      const tabMeta = {
+        adicionais: `➕ ${shortTitle('adicionais', 'Adicionais')}`,
+        porcoes: `🍟 ${ranges.porcoes || '--'} ${shortTitle('porcoes', 'Porções')}`,
+        combos: `🔥 ${ranges.combos || '--'} ${shortTitle('combos', 'Combos')}`,
+        combos_duo: `👥 ${ranges.combos_duo || '--'} ${shortTitle('combos_duo', 'Combo Duo')}`,
+        dog_salsicha: `🌭 ${ranges.dog_salsicha || '--'} ${shortTitle('dog_salsicha', 'Dog')}`,
+        xdog_hamburguer: `🍔 ${ranges.xdog_hamburguer || '--'} ${shortTitle('xdog_hamburguer', 'X-Dog')}`,
+        almoco: `🍽️ ${shortTitle('almoco', 'Almoço')}`,
+        crepes: `🥞 ${ranges.crepes || '--'} ${shortTitle('crepes', 'Crepes')}`,
+        sucos: `🧃 ${ranges.sucos || '--'} ${shortTitle('sucos', 'Sucos')}`,
+        cervejas_drinks: `🍺 ${ranges.cervejas_drinks || '--'} ${shortTitle('cervejas_drinks', 'Cervejas')}`,
+        bebidas_sem_alcool: `🥤 ${ranges.bebidas_sem_alcool || '--'} ${shortTitle('bebidas_sem_alcool', 'Bebidas')}`
+      };
+      document.querySelectorAll('.nav-tab').forEach(btn => {
+        const onclick = btn.getAttribute('onclick') || '';
+        Object.keys(tabMeta).forEach(sec => {
+          if (onclick.includes(`switchTab('${sec}')`)) {
+            btn.textContent = tabMeta[sec];
+          }
+        });
+      });
+    }
+
+    function updateSectionMeta(section, metaKey, value) {
+      if (!STATE.meta) STATE.meta = {};
+      STATE.meta[metaKey] = value;
+      const cfg = SECTION_CONFIG[section];
+      if (cfg && metaKey === cfg.titleKey) {
+        const titleEl = document.getElementById('active-section-title-text');
+        if (titleEl) {
+          const displayTitle = value.trim() || cfg.defaultTitle;
+          titleEl.textContent = `${cfg.icon} ${displayTitle}${cfg.posLabel ? ` (${cfg.posLabel})` : ''}`;
+        }
+        updateTabLabels();
+      }
+      persistLocal();
+      renderPreview();
+    }
+
     const NUMBERED_SECTIONS = [
       'porcoes',
+      'combos',
       'dog_salsicha',
       'xdog_hamburguer',
       'crepes',
       'sucos',
       'cervejas_drinks',
-      'bebidas_sem_alcool',
-      'combos'
+      'bebidas_sem_alcool'
     ];
 
     function resequenceAll() {
+      // Mantém combos individuais seguidos de combos duo dentro de STATE.combos
+      const allCombos = STATE.combos || [];
+      const indivCombos = allCombos.filter(c => !isDuoCombo(c));
+      const duoCombos = allCombos.filter(c => isDuoCombo(c));
+      STATE.combos = [...indivCombos, ...duoCombos];
+
       let counter = 1;
       const ranges = {};
       NUMBERED_SECTIONS.forEach(sec => {
+        if (sec === 'combos') {
+          const indivStart = counter;
+          indivCombos.forEach(it => {
+            it.num = String(counter).padStart(2, '0');
+            counter++;
+          });
+          const indivEnd = counter - 1;
+          ranges.combos = indivCombos.length > 0
+            ? `${String(indivStart).padStart(2, '0')}-${String(indivEnd).padStart(2, '0')}`
+            : '--';
+
+          const duoStart = counter;
+          duoCombos.forEach(it => {
+            it.num = String(counter).padStart(2, '0');
+            counter++;
+          });
+          const duoEnd = counter - 1;
+          ranges.combos_duo = duoCombos.length > 0
+            ? `${String(duoStart).padStart(2, '0')}-${String(duoEnd).padStart(2, '0')}`
+            : '--';
+          return;
+        }
         const arr = STATE[sec] || [];
         const start = counter;
         arr.forEach(it => {
@@ -1703,29 +2273,12 @@ studio_html = """<!DOCTYPE html>
           : '--';
       });
 
-      // Atualiza os rótulos das abas com a numeração atualizada de cada lista
-      const tabMeta = {
-        porcoes: `🍟 ${ranges.porcoes} Porções`,
-        dog_salsicha: `🌭 ${ranges.dog_salsicha} Dog`,
-        xdog_hamburguer: `🍔 ${ranges.xdog_hamburguer} X-Dog`,
-        crepes: `🥞 ${ranges.crepes} Crepes`,
-        sucos: `🧃 ${ranges.sucos} Sucos`,
-        cervejas_drinks: `🍺 ${ranges.cervejas_drinks} Cervejas`,
-        bebidas_sem_alcool: `🥤 ${ranges.bebidas_sem_alcool} Bebidas`,
-        combos: `🔥 ${ranges.combos} Combos`
-      };
-      document.querySelectorAll('.nav-tab').forEach(btn => {
-        const onclick = btn.getAttribute('onclick') || '';
-        Object.keys(tabMeta).forEach(sec => {
-          if (onclick.includes(`'${sec}'`)) {
-            btn.textContent = tabMeta[sec];
-          }
-        });
-      });
+      lastComputedRanges = ranges;
+      updateTabLabels();
     }
 
     function changeItemNumber(section, idx, newVal) {
-      const arr = STATE[section];
+      const arr = getSectionList(section);
       if (!arr || !arr[idx]) return;
       const parsed = parseInt(String(newVal).replace(/\\D/g, ''), 10);
       if (isNaN(parsed)) {
@@ -1737,18 +2290,20 @@ studio_html = """<!DOCTYPE html>
 
       // Descobre o número inicial atual desta seção
       resequenceAll();
-      const secStartNum = parseInt(arr[0].num, 10);
+      const refreshed = getSectionList(section);
+      const secStartNum = parseInt(refreshed[0].num, 10);
       let targetIdx;
       if (parsed >= secStartNum) {
         targetIdx = parsed - secStartNum;
       } else {
         targetIdx = parsed - 1;
       }
-      targetIdx = Math.max(0, Math.min(arr.length - 1, targetIdx));
+      targetIdx = Math.max(0, Math.min(refreshed.length - 1, targetIdx));
 
       // Move o item para a posição correspondente e renumera toda a sequência sem duplicatas
-      const [movedItem] = arr.splice(idx, 1);
-      arr.splice(targetIdx, 0, movedItem);
+      const [movedItem] = refreshed.splice(idx, 1);
+      refreshed.splice(targetIdx, 0, movedItem);
+      setSectionList(section, refreshed);
 
       resequenceAll();
       persistLocal();
@@ -1758,12 +2313,13 @@ studio_html = """<!DOCTYPE html>
     }
 
     function moveItem(section, idx, dir) {
-      const arr = STATE[section];
+      const arr = getSectionList(section);
       const target = idx + dir;
       if (!arr || target < 0 || target >= arr.length) return;
       const temp = arr[idx];
       arr[idx] = arr[target];
       arr[target] = temp;
+      setSectionList(section, arr);
       resequenceAll();
       persistLocal();
       renderEditor();
@@ -1771,9 +2327,17 @@ studio_html = """<!DOCTYPE html>
     }
 
     function insertItemAfter(section, idx) {
-      const arr = STATE[section];
-      const newItem = { num: '00', name: 'Novo Produto', price: 'R$ 10,00', desc: '' };
+      const arr = getSectionList(section);
+      const newItem = {
+        num: '00',
+        name: section === 'combos_duo' ? 'Novo Combo Duo' : 'Novo Produto',
+        price: section === 'combos_duo' ? 'R$ 49,00' : 'R$ 10,00',
+        desc: ''
+      };
+      if (section === 'combos') newItem.group = 'indiv';
+      if (section === 'combos_duo') newItem.group = 'duo';
       arr.splice(idx + 1, 0, newItem);
+      setSectionList(section, arr);
       resequenceAll();
       persistLocal();
       renderEditor();
@@ -1782,19 +2346,33 @@ studio_html = """<!DOCTYPE html>
     }
 
     function updateItem(section, idx, field, value) {
-      STATE[section][idx][field] = value;
+      const arr = getSectionList(section);
+      if (!arr || !arr[idx]) return;
+      arr[idx][field] = value;
+      if (section === 'combos') arr[idx].group = 'indiv';
+      if (section === 'combos_duo') arr[idx].group = 'duo';
       persistLocal();
       renderPreview();
     }
 
     function addItem(section, hasNum) {
+      const arr = getSectionList(section);
       if (hasNum) {
-        const newItem = { num: '00', name: 'Novo Produto', price: 'R$ 10,00', desc: '' };
-        STATE[section].push(newItem);
+        const newItem = {
+          num: '00',
+          name: section === 'combos_duo' ? 'Novo Combo Duo' : 'Novo Produto',
+          price: section === 'combos_duo' ? 'R$ 49,00' : 'R$ 10,00',
+          desc: ''
+        };
+        if (section === 'combos') newItem.group = 'indiv';
+        if (section === 'combos_duo') newItem.group = 'duo';
+        arr.push(newItem);
+        setSectionList(section, arr);
         resequenceAll();
         showToast(`➕ Produto #${newItem.num} adicionado! Sequência atualizada automaticamente.`);
       } else {
-        STATE[section].push({ name: 'Novo Item', price: 'R$ 5,00' });
+        arr.push({ name: 'Novo Item', price: 'R$ 5,00' });
+        setSectionList(section, arr);
       }
       persistLocal();
       renderEditor();
@@ -1802,7 +2380,9 @@ studio_html = """<!DOCTYPE html>
     }
 
     function removeItem(section, idx) {
-      STATE[section].splice(idx, 1);
+      const arr = getSectionList(section);
+      arr.splice(idx, 1);
+      setSectionList(section, arr);
       resequenceAll();
       persistLocal();
       renderEditor();
@@ -1813,6 +2393,15 @@ studio_html = """<!DOCTYPE html>
     // =========================================================================
     // RENDERIZAÇÃO DO CARDÁPIO (FRENTE & VERSO) COM AUTO-ESCALA MATEMÁTICA
     // =========================================================================
+    function formatAlignedPriceHTML(rawPrice) {
+      const str = String(rawPrice ?? '').trim();
+      const match = str.match(/^([^0-9\\s]+\\$?)\\s*(.+)$/);
+      if (match) {
+        return `<span class="m-price"><span class="p-cur">${escAttr(match[1])}</span><span class="p-val">${escAttr(match[2])}</span></span>`;
+      }
+      return `<span class="m-price"><span class="p-val">${escAttr(str)}</span></span>`;
+    }
+
     function renderItemBlock(item) {
       return `
         <div class="m-item">
@@ -1822,7 +2411,7 @@ studio_html = """<!DOCTYPE html>
               <span class="m-name">${item.name}</span>
             </div>
             <span class="m-dots"></span>
-            <span class="m-price">${item.price}</span>
+            ${formatAlignedPriceHTML(item.price)}
           </div>
           ${item.desc ? `<div class="m-desc">${item.desc}</div>` : ''}
         </div>
@@ -1912,13 +2501,14 @@ studio_html = """<!DOCTYPE html>
       sheetFront.setAttribute('style', cssVars);
       sheetBack.setAttribute('style', cssVars);
 
-      // Preenchimento dos Adicionais em 3 subcolunas balanceadas e alinhadas com as 3 colunas superiores
+      // Preenchimento dos Adicionais em 4 subcolunas compactas (layout editorial)
       const addsList = STATE.adicionais || [];
-      const addsBase = Math.floor(addsList.length / 3);
-      const addsRem = addsList.length % 3;
+      const addsColCount = Math.min(4, Math.max(1, addsList.length));
+      const addsBase = Math.floor(addsList.length / addsColCount);
+      const addsRem = addsList.length % addsColCount;
       const addsCols = [];
       let addsOffset = 0;
-      for (let c = 0; c < 3; c++) {
+      for (let c = 0; c < addsColCount; c++) {
         const count = addsBase + (c < addsRem ? 1 : 0);
         addsCols.push(addsList.slice(addsOffset, addsOffset + count));
         addsOffset += count;
@@ -1929,36 +2519,36 @@ studio_html = """<!DOCTYPE html>
             <div class="m-row">
               <span class="m-name">${ad.name}</span>
               <span class="m-dots"></span>
-              <span class="m-price">${ad.price}</span>
+              ${formatAlignedPriceHTML(ad.price)}
             </div>
           `).join('')}
         </div>
       `).join('');
 
-      // Combos da Arena distribuídos em 3 colunas verticais alinhadas com Porções, Dog Salsicha e X Dog
-      const combosList = STATE.combos || [];
-      const combosPerCol = Math.max(1, Math.ceil(combosList.length / 3));
-      const combosCols = [
-        combosList.slice(0, combosPerCol),
-        combosList.slice(combosPerCol, combosPerCol * 2),
-        combosList.slice(combosPerCol * 2)
+      // Porções distribuídas em 3 colunas verticais alinhadas com Combos, Dog Salsicha e X Dog
+      const porcoesList = STATE.porcoes || [];
+      const porcoesPerCol = Math.max(1, Math.ceil(porcoesList.length / 3));
+      const porcoesCols = [
+        porcoesList.slice(0, porcoesPerCol),
+        porcoesList.slice(porcoesPerCol, porcoesPerCol * 2),
+        porcoesList.slice(porcoesPerCol * 2)
       ];
-      const combosRange = combosList.length > 0
-        ? `${combosList[0].num} - ${combosList[combosList.length - 1].num}`
+      const porcoesRange = porcoesList.length > 0
+        ? `${porcoesList[0].num} — ${porcoesList[porcoesList.length - 1].num}`
         : '';
-      const combosSubBase = m.combos_subtitle || 'Lanche + Batata 150g + Bebida / Porções';
-      const combosSubText = combosRange ? `${combosSubBase}  |  ${combosRange}` : combosSubBase;
-      const combosBandHTML = combosList.length > 0 ? `
+      const porcoesTitle = getMetaText('porcoes_title', 'Porções');
+      const porcoesSub = getMetaText('porcoes_subtitle', '').trim() || porcoesRange;
+      const porcoesBandHTML = porcoesList.length > 0 ? `
           <div class="menu-band-card combos-band">
             <div class="band-header">
               <div class="band-title-wrap">
                 <span class="band-marker"></span>
-                <h2 class="band-title">${m.combos_title || 'Combos da Arena'}</h2>
+                <h2 class="band-title">${escAttr(porcoesTitle)}</h2>
               </div>
-              <span class="band-subtitle">${combosSubText}</span>
+              <span class="band-subtitle">${escAttr(porcoesSub)}</span>
             </div>
             <div class="grid-3col-combos">
-              ${combosCols.map(col => `
+              ${porcoesCols.map(col => `
                 <div class="combos-col">
                   ${col.map(renderItemBlock).join('')}
                 </div>
@@ -1967,104 +2557,162 @@ studio_html = """<!DOCTYPE html>
           </div>
       ` : '';
 
+      const combosList = STATE.combos || [];
+      const combosIndiv = combosList.filter(c => !isDuoCombo(c));
+      const combosDuo = combosList.filter(c => isDuoCombo(c));
+      const combosIndivRange = combosIndiv.length > 0
+        ? `${combosIndiv[0].num} — ${combosIndiv[combosIndiv.length - 1].num}`
+        : '';
+      const combosDuoRange = combosDuo.length > 0
+        ? `${combosDuo[0].num} — ${combosDuo[combosDuo.length - 1].num}`
+        : '';
+
+      const combosTitle = getMetaText('combos_title', 'Combos da Arena');
+      const combosInlineSub = getMetaText('combos_inline_sub', 'Batata + Refrigerante Lata').trim();
+      const combosDuoTitle = getMetaText('combos_duo_title', 'Combo Duo');
+      const combosDuoInlineSub = getMetaText('combos_duo_inline_sub', '2 Batatas + 1 Refrigerante 600ml').trim();
+      const dogTitle = getMetaText('dog_salsicha_title', 'Dog Salsicha');
+      const dogSub = getMetaText('dog_salsicha_subtitle', 'Duplo Salsicha');
+      const xdogTitle = getMetaText('xdog_hamburguer_title', 'X Dog Hambúrguer');
+      const xdogSub = getMetaText('xdog_hamburguer_subtitle', 'Burger 160g');
+      const adicionaisTitle = getMetaText('adicionais_title', 'Adicionais');
+      const adicionaisSub = getMetaText('adicionais_subtitle', 'Turbine seu Lanche ou Porção');
+
+      const dogList = STATE.dog_salsicha || [];
+      const dogRange = dogList.length > 0 ? `${dogList[0].num} — ${dogList[dogList.length - 1].num}` : '';
+      const xdogList = STATE.xdog_hamburguer || [];
+      const xdogRange = xdogList.length > 0 ? `${xdogList[0].num} — ${xdogList[xdogList.length - 1].num}` : '';
+
       // FRENTE
       sheetFront.innerHTML = `
         ${renderCropMarksHTML()}
         <div class="menu-trim-box">
           ${renderHeaderHTML()}
 
-          ${combosBandHTML}
+          ${porcoesBandHTML}
 
           <div class="menu-columns-3">
             <div class="menu-col-card">
               <div class="col-header">
-                <h2 class="col-title"><span class="band-marker"></span> Porções</h2>
-                <span class="col-count">01 — ${String(STATE.porcoes.length).padStart(2, '0')}</span>
+                <div class="col-title-group">
+                  <h2 class="col-title"><span class="band-marker"></span> ${escAttr(combosTitle)}</h2>
+                  ${combosInlineSub ? `<span class="col-inline-sub">(${escAttr(combosInlineSub)})</span>` : ''}
+                </div>
+                <span class="col-count">${combosIndivRange || 'Combos'}</span>
+              </div>
+              <div class="col-items col-items-stacked">
+                ${combosIndiv.map(renderItemBlock).join('')}
+              </div>
+              ${combosDuo.length > 0 ? `
+                <div class="col-header sub-section-header combos-sub-header">
+                  <div class="col-title-group">
+                    <h2 class="col-title"><span class="band-marker"></span> ${escAttr(combosDuoTitle)}</h2>
+                    ${combosDuoInlineSub ? `<span class="col-inline-sub">(${escAttr(combosDuoInlineSub)})</span>` : ''}
+                  </div>
+                  <span class="col-count">${combosDuoRange}</span>
+                </div>
+                <div class="col-items col-items-stacked">
+                  ${combosDuo.map(renderItemBlock).join('')}
+                </div>
+              ` : ''}
+            </div>
+
+            <div class="menu-col-card">
+              <div class="col-header">
+                <div class="col-title-group">
+                  <h2 class="col-title"><span class="band-marker"></span> ${escAttr(dogTitle)}</h2>
+                  ${dogSub.trim() ? `<span class="col-inline-sub">(${escAttr(dogSub)})</span>` : ''}
+                </div>
+                <span class="col-count">${dogRange}</span>
               </div>
               <div class="col-items">
-                ${STATE.porcoes.map(renderItemBlock).join('')}
+                ${dogList.map(renderItemBlock).join('')}
               </div>
             </div>
 
             <div class="menu-col-card">
               <div class="col-header">
-                <h2 class="col-title"><span class="band-marker"></span> Dog Salsicha</h2>
-                <span class="col-count">Duplo Salsicha</span>
+                <div class="col-title-group">
+                  <h2 class="col-title"><span class="band-marker"></span> ${escAttr(xdogTitle)}</h2>
+                  ${xdogSub.trim() ? `<span class="col-inline-sub">(${escAttr(xdogSub)})</span>` : ''}
+                </div>
+                <span class="col-count">${xdogRange}</span>
               </div>
               <div class="col-items">
-                ${STATE.dog_salsicha.map(renderItemBlock).join('')}
-              </div>
-            </div>
-
-            <div class="menu-col-card">
-              <div class="col-header">
-                <h2 class="col-title"><span class="band-marker"></span> X Dog Hambúrguer</h2>
-                <span class="col-count">Burger 160g</span>
-              </div>
-              <div class="col-items">
-                ${STATE.xdog_hamburguer.map(renderItemBlock).join('')}
+                ${xdogList.map(renderItemBlock).join('')}
               </div>
             </div>
           </div>
 
-          <div class="menu-band-card bottom-band">
+          <div class="menu-band-card bottom-band adds-band">
             <div class="band-header">
               <div class="band-title-wrap">
                 <span class="band-marker"></span>
-                <h2 class="band-title">Adicionais</h2>
+                <h2 class="band-title">${escAttr(adicionaisTitle)}</h2>
               </div>
-              <span class="band-subtitle">Turbine seu Lanche ou Porção</span>
+              <span class="band-subtitle">${escAttr(adicionaisSub)}</span>
             </div>
-            <div class="grid-3col-combos">
+            <div class="grid-4col-adds" style="grid-template-columns: repeat(${addsColCount}, minmax(0, 1fr));">
               ${addsColsHTML}
             </div>
           </div>
 
-          <div class="menu-band-card bottom-band">
-            <div class="band-header">
-              <div class="band-title-wrap">
-                <span class="band-marker"></span>
-                <h2 class="band-title">${m.lunch_title}</h2>
-              </div>
-              <span class="band-subtitle">${m.lunch_subtitle}</span>
-            </div>
-            <div class="grid-4col">
-              ${STATE.almoco.map(al => `
-                <div class="m-row">
-                  <span class="m-name">${al.name}</span>
-                  <span class="m-dots"></span>
-                  <span class="m-price">${al.price}</span>
-                </div>
-              `).join('')}
-            </div>
-          </div>
-
           <footer class="menu-footer">
-            <span>Arena Juvenal • Gastronomia e Esporte</span>
-            <span>${m.footer_front_right}</span>
+            <span>Arena Juvenal — Gastronomia & Esporte</span>
+            <span class="footer-notice">${escAttr(m.footer_front_right || '')}</span>
           </footer>
         </div>
       `;
 
-      // VERSO (3 Colunas Verticais Paralelas: Col 1 = Crepe Suíço + Sucos + Polpas | Col 2 = Cervejas & Drinks | Col 3 = Bebidas Sem Álcool)
+      // VERSO (Almoço no Topo + 3 Colunas Verticais Paralelas + Conectividade)
+      const lunchTitle = getMetaText('lunch_title', 'Almoço');
+      const lunchSub = getMetaText('lunch_subtitle', '');
+      const crepeTitle = getMetaText('crepe_title', 'Crepe Suíço');
+      const crepeSub = getMetaText('crepe_subtitle', '');
+      const sucosTitle = getMetaText('sucos_title', 'Sucos Naturais');
+      const sucosSub = getMetaText('sucos_subtitle', 'Copo & Jarra');
+      const cervejasTitle = getMetaText('cervejas_drinks_title', 'Cervejas & Drinks');
+      const cervejasSub = getMetaText('cervejas_drinks_subtitle', 'Geladas & Doses');
+      const bebidasTitle = getMetaText('bebidas_sem_alcool_title', 'Bebidas Sem Álcool');
+      const bebidasSub = getMetaText('bebidas_sem_alcool_subtitle', 'Lata, 600ml & 2L');
+
+      const lunchBandHTML = (STATE.almoco || []).length > 0 ? `
+          <div class="menu-band-card lunch-highlight-bar">
+            <div class="lunch-bar-title">
+              <span class="l-main">${escAttr(lunchTitle)}</span>
+              ${lunchSub.trim() ? `<span class="l-sub">${escAttr(lunchSub)}</span>` : ''}
+            </div>
+            <div class="lunch-bar-items">
+              ${STATE.almoco.map(al => `
+                <div class="lunch-bar-item">
+                  <span class="m-name">${escAttr(al.name)}</span>
+                  <span class="m-price">${escAttr(al.price)}</span>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+      ` : '';
+
       sheetBack.innerHTML = `
         ${renderCropMarksHTML()}
         <div class="menu-trim-box">
           ${renderHeaderHTML()}
 
+          ${lunchBandHTML}
+
           <div class="menu-columns-3">
             <div class="menu-col-card">
               <div class="col-header">
-                <h2 class="col-title"><span class="band-marker"></span> ${m.crepe_title}</h2>
-                <span class="col-count">${m.crepe_subtitle}</span>
+                <h2 class="col-title"><span class="band-marker"></span> ${escAttr(crepeTitle)}</h2>
+                <span class="col-count">${escAttr(crepeSub)}</span>
               </div>
               <div class="col-items col-items-stacked">
                 ${STATE.crepes.map(renderItemBlock).join('')}
               </div>
 
               <div class="col-header sub-section-header">
-                <h2 class="col-title"><span class="band-marker"></span> Sucos Naturais</h2>
-                <span class="col-count">Copo & Jarra</span>
+                <h2 class="col-title"><span class="band-marker"></span> ${escAttr(sucosTitle)}</h2>
+                <span class="col-count">${escAttr(sucosSub)}</span>
               </div>
               <div class="col-items col-items-stacked">
                 ${STATE.sucos.map(renderItemBlock).join('')}
@@ -2091,8 +2739,8 @@ studio_html = """<!DOCTYPE html>
 
             <div class="menu-col-card">
               <div class="col-header">
-                <h2 class="col-title"><span class="band-marker"></span> Cervejas & Drinks</h2>
-                <span class="col-count">Geladas & Doses</span>
+                <h2 class="col-title"><span class="band-marker"></span> ${escAttr(cervejasTitle)}</h2>
+                <span class="col-count">${escAttr(cervejasSub)}</span>
               </div>
               <div class="col-items">
                 ${STATE.cervejas_drinks.map(renderItemBlock).join('')}
@@ -2101,8 +2749,8 @@ studio_html = """<!DOCTYPE html>
 
             <div class="menu-col-card">
               <div class="col-header">
-                <h2 class="col-title"><span class="band-marker"></span> Bebidas Sem Álcool</h2>
-                <span class="col-count">Lata, 600ml & 2L</span>
+                <h2 class="col-title"><span class="band-marker"></span> ${escAttr(bebidasTitle)}</h2>
+                <span class="col-count">${escAttr(bebidasSub)}</span>
               </div>
               <div class="col-items">
                 ${STATE.bebidas_sem_alcool.map(renderItemBlock).join('')}
@@ -2120,13 +2768,63 @@ studio_html = """<!DOCTYPE html>
           </div>
 
           <footer class="menu-footer">
-            <span>Arena Juvenal • Gastronomia e Esporte</span>
-            <span>${m.footer_back_right}</span>
+            <span>Arena Juvenal — Gastronomia & Esporte</span>
+            <span class="footer-notice">${escAttr(m.footer_back_right || '')}</span>
           </footer>
         </div>
       `;
 
       applyScaleContainers();
+      autoFitColumns();
+    }
+
+    function autoFitColumns() {
+      const sheets = [
+        document.getElementById('sheet-front'),
+        document.getElementById('sheet-back')
+      ].filter(Boolean);
+      if (sheets.length === 0) return;
+
+      const baseScale = parseFloat(STATE.settings.font_scale) || 1.08;
+      const baseGap = parseFloat(STATE.settings.line_gap);
+      const safeGap = isNaN(baseGap) ? 7 : baseGap;
+
+      // Garante ponto de partida sincronizado em AMBAS as páginas
+      const setBoth = (prop, val) => {
+        sheets.forEach(sh => sh.style.setProperty(prop, String(val)));
+      };
+      setBoth('--f-scale', baseScale);
+      setBoth('--line-gap', safeGap);
+
+      const hasAnyOverflow = () => {
+        for (const sh of sheets) {
+          const trimBox = sh.querySelector('.menu-trim-box');
+          if (trimBox && trimBox.scrollHeight > trimBox.clientHeight + 2) {
+            return true;
+          }
+          const cols = sh.querySelectorAll('.menu-col-card');
+          for (const col of cols) {
+            if (col.scrollHeight > col.clientHeight + 2) return true;
+          }
+        }
+        return false;
+      };
+
+      if (!hasAnyOverflow()) return;
+
+      // Passo 1: reduz o espaçamento vertical uniformemente em AMBAS as páginas
+      let g = safeGap;
+      while (hasAnyOverflow() && g > 1.5) {
+        g = Math.max(1.5, +(g - 1.0).toFixed(1));
+        setBoth('--line-gap', g);
+      }
+
+      // Passo 2: se ainda houver overflow em qualquer página/coluna, reduz --f-scale igualmente em AMBAS as páginas
+      let scale = baseScale;
+      while (hasAnyOverflow() && scale > 0.62) {
+        scale = Math.max(0.62, +(scale - 0.02).toFixed(2));
+        setBoth('--f-scale', scale);
+      }
     }
 
     function applyScaleContainers() {

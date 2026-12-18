@@ -14,6 +14,8 @@ venv/
 *.pdf
 *.jpeg
 *.jpg
+*.zip
+trecho_*banner*.txt
 last version/
 assets/qrcode_wifi.png
 
@@ -21,8 +23,12 @@ assets/qrcode_wifi.png
 *.csv
 *.tsv
 cardapio_data.json
+banner_data.json
+banners_library.json
 Cardapio_Arena_Juvenal_Imprimir.html
 sistema_cardapio.html
+sistema_banner.html
+studio_home.html
 cardapio-a3-frente-e-verso.html
 Iniciar_Sistema_Cardapio.bat
 

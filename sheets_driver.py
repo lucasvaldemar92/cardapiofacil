@@ -44,13 +44,13 @@ SECTION_LABELS = {
 
 NUMBERED_SECTIONS = [
     "porcoes",
+    "combos",
     "dog_salsicha",
     "xdog_hamburguer",
     "crepes",
     "sucos",
     "cervejas_drinks",
     "bebidas_sem_alcool",
-    "combos",
 ]
 
 META_LABELS = {
@@ -243,6 +243,7 @@ def parse_csv_to_data(csv_text: str, current_data: dict) -> tuple[dict, dict]:
     new_sections = {
         "adicionais": [],
         "porcoes": [],
+        "combos": [],
         "dog_salsicha": [],
         "xdog_hamburguer": [],
         "almoco": [],
@@ -315,8 +316,44 @@ def parse_csv_to_data(csv_text: str, current_data: dict) -> tuple[dict, dict]:
 
     updated = json.loads(json.dumps(current_data))
     for sec, items in new_sections.items():
-        if sec in touched_sections and len(items) > 0:
+        if sec not in touched_sections or len(items) == 0:
+            continue
+        if sec == "polpas":
+            existing_polpas = list(updated.get("polpas") or [])
+            seen_polpas = {_norm(p) for p in existing_polpas}
+            for p in items:
+                if _norm(p) not in seen_polpas:
+                    existing_polpas.append(p)
+                    seen_polpas.add(_norm(p))
+            updated["polpas"] = existing_polpas
+            continue
+
+        existing_list = updated.get(sec) or []
+        if not existing_list:
             updated[sec] = items
+            continue
+
+        # Preserva a ordem e todas as edições (nome, descrição, grupo) dos itens já existentes,
+        # atualizando apenas o preço e acrescentando itens novos ao final.
+        matched_csv_indices: set[int] = set()
+        merged_list: list[dict] = []
+        for ex in existing_list:
+            ex_copy = json.loads(json.dumps(ex))
+            n_ex = _norm(ex_copy.get("name", ""))
+            for csv_idx, c_item in enumerate(items):
+                if csv_idx in matched_csv_indices:
+                    continue
+                if _norm(c_item.get("name", "")) == n_ex:
+                    matched_csv_indices.add(csv_idx)
+                    if c_item.get("price"):
+                        ex_copy["price"] = c_item["price"]
+                    break
+            merged_list.append(ex_copy)
+
+        for csv_idx, c_item in enumerate(items):
+            if csv_idx not in matched_csv_indices:
+                merged_list.append(c_item)
+        updated[sec] = merged_list
 
     if meta_updates:
         if "meta" not in updated:
@@ -420,6 +457,120 @@ def _clean_ingredient_label(ing: str) -> str:
     return s
 
 
+def _format_porcao_mista_desc(item_name: str, raw_entries: list[tuple[str, str, str]]) -> str:
+    """
+    Gera automaticamente a descrição padrão para porções mistas a partir da ficha técnica
+    (ex: '500g tilápia + 500g calabresa acebolada + 500g batata').
+    """
+    if "mista" not in _norm(item_name):
+        return ""
+
+    ignore_keys = (
+        "oleo",
+        "gas",
+        "energia",
+        "coccao",
+        "condimento",
+        "molho",
+        "embalagem",
+        "descartav",
+        "farinha",
+        "travessa",
+        "rateio",
+        "soma_direta",
+        "papel_acoplado",
+        "saco_kraft",
+        "sacola",
+        "pote_plastico",
+        "manteiga_de_chapa",
+        "limao",
+    )
+
+    def _short_food_name(raw_ing: str) -> str:
+        low = _norm(raw_ing)
+        if any(k in low for k in ignore_keys):
+            return ""
+        if "tilapia" in low:
+            return "tilápia"
+        if "alcatra" in low:
+            return "alcatra"
+        if "frango" in low or "sassami" in low:
+            return "frango"
+        if "calabresa" in low:
+            return "calabresa"
+        if "batata" in low:
+            return "batata"
+        if "aipim" in low:
+            return "aipim"
+        if "anel" in low and "cebola" in low:
+            return "anel de cebola"
+        if "cebola" in low:
+            return "cebola"
+        if "nuggets" in low:
+            return "nuggets"
+        if "polenta" in low:
+            return "polenta"
+        if "bacon" in low:
+            return "bacon"
+        cleaned = _clean_ingredient_label(raw_ing)
+        return cleaned.lower() if cleaned else ""
+
+    def _fmt_qty_unit(raw_qty: str, raw_unit: str) -> str:
+        q = str(raw_qty or "").strip().replace(".", "").replace(",", ".")
+        u = str(raw_unit or "").strip().lower()
+        if not q or u in ("", "-"):
+            return ""
+        try:
+            val = float(q)
+        except ValueError:
+            return f"{raw_qty.strip()}{u}"
+        if u in ("g", "gr") and val >= 1000 and val % 1000 == 0:
+            return f"{int(val // 1000)}kg"
+        if val.is_integer():
+            q_str = str(int(val))
+        else:
+            q_str = str(val).replace(".", ",")
+        if u == "gr":
+            u = "g"
+        return f"{q_str}{u}"
+
+    items: list[tuple[str, str]] = []
+    has_cebola_only = False
+    for raw_ing, raw_qty, raw_unit in raw_entries:
+        if not raw_ing or raw_ing.strip().startswith("↳"):
+            continue
+        food = _short_food_name(raw_ing)
+        if not food:
+            continue
+        if food == "cebola":
+            has_cebola_only = True
+            continue
+        qu = _fmt_qty_unit(raw_qty, raw_unit)
+        items.append((food, qu))
+
+    if not items:
+        return ""
+
+    # Se houver cebola + calabresa, padroniza como "calabresa acebolada"
+    if has_cebola_only:
+        updated_items = []
+        merged = False
+        for food, qu in items:
+            if food == "calabresa" and not merged:
+                updated_items.append(("calabresa acebolada", qu))
+                merged = True
+            else:
+                updated_items.append((food, qu))
+        items = updated_items
+
+    # Coloca a proteína/item principal citado no título primeiro (ex: tilápia, frango, alcatra)
+    norm_title = _norm(item_name)
+    items.sort(key=lambda pair: (0 if _norm(pair[0].split()[0]) in norm_title else 1))
+
+    parts = [f"{qu} {food}".strip() if qu else food for food, qu in items]
+    return " + ".join(parts)
+
+
 # ==============================================================================
 # FILTRO DE PUBLICAÇÃO VIA COLUNA "Cardápio" (ESPECIFICAÇÃO OFICIAL)
 # ==============================================================================
@@ -474,12 +625,26 @@ def _extract_sort_key(num_str: str, original_idx: int) -> tuple[int, int, int]:
     return (2, 0, original_idx)
 
 
-def _split_combo_name_and_desc(raw_name: str) -> tuple[str, str]:
-    """Separa 'COMBO X-BURGUER (X-Burguer + Batata 150g + Refri Lata)' em (nome, descrição)."""
+def _split_combo_name_and_desc(raw_name: str, split_plus_when_long: bool = True) -> tuple[str, str]:
+    """
+    Separa título e composição/descrição de itens com parênteses ou combos longos:
+    - 'COMBO X-BURGUER (X-Burguer + Batata 150g + Refri Lata)' -> ('COMBO X-BURGUER', 'X-Burguer + Batata 150g + Refri Lata')
+    - 'COMBO 4 X-DOG (B0 Burguer ou B1 Salada à Escolha) + Guaraná 2L' -> ('COMBO 4 X-DOG', 'B0 Burguer ou B1 Salada à Escolha + Guaraná 2L')
+    - 'COMBO GALERA PÓS-JOGO (Batata 500g + Calabresa 500g + Tilápia 500g)' -> ('COMBO GALERA PÓS-JOGO', 'Batata 500g + Calabresa 500g + Tilápia 500g')
+    - 'COMBO 4 DOGS PRENSADOS CONTÊINER + GUARANÁ 2L' -> ('COMBO 4 DOGS PRENSADOS CONTÊINER', '+ GUARANÁ 2L')
+    """
     s = raw_name.strip()
-    m = re.match(r"^([^(]+?)\s*\((.+)\)\s*$", s)
-    if m:
-        return m.group(1).strip(), m.group(2).strip()
+    m_mid = re.match(r"^([^(]+?)\s*\(([^)]+)\)\s*(.*)$", s)
+    if m_mid:
+        title = m_mid.group(1).strip()
+        inside = m_mid.group(2).strip()
+        trailing = m_mid.group(3).strip()
+        desc = f"{inside} {trailing}".strip() if trailing else inside
+        return title, desc
+    if split_plus_when_long and len(s) > 34 and " + " in s:
+        head, tail = s.rsplit(" + ", 1)
+        if head.strip() and tail.strip():
+            return head.strip(), f"+ {tail.strip()}"
     return s, ""
 
 
@@ -505,6 +670,7 @@ def parse_filtered_tab_rows(
     include_ingredients: bool = False,
     stop_on_ficha_mae: bool = False,
     split_combo_desc: bool = False,
+    include_mista_composition: bool = False,
 ) -> list[dict]:
     """
     Filtra e extrai os itens publicados no cardápio de uma aba usando a coluna 'Cardápio'.
@@ -552,6 +718,18 @@ def parse_filtered_tab_rows(
         exclude=["adicional"],
         fallback=-1,
     )
+    col_unit = _find_header_col(
+        headers,
+        ["unidade", "unid"],
+        exclude=["custo"],
+        fallback=-1,
+    )
+    col_qty = _find_header_col(
+        headers,
+        ["qtd aferida", "qtd", "quantidade"],
+        exclude=["custo"],
+        fallback=-1,
+    )
     col_price = _find_header_col(
         headers,
         [
@@ -588,6 +766,8 @@ def parse_filtered_tab_rows(
         c_name = get_cell(row, col_name)
         c_price = get_cell(row, col_price)
         c_ing = get_cell(row, col_ing)
+        c_unit = get_cell(row, col_unit)
+        c_qty = get_cell(row, col_qty)
 
         # Nunca renderiza sublinhas marcadas com ↳ como item principal
         is_arrow_subrow = c_name.startswith("↳") or c_ing.startswith("↳")
@@ -608,6 +788,7 @@ def parse_filtered_tab_rows(
                 "price": format_price(c_price) if c_price else "",
                 "desc": item_desc,
                 "ingredients": [],
+                "_mista_raw": [],
                 "_order": idx_offset,
             }
 
@@ -615,6 +796,8 @@ def parse_filtered_tab_rows(
                 lbl = _clean_ingredient_label(c_ing)
                 if lbl:
                     new_item["ingredients"].append(lbl)
+            if include_mista_composition and c_ing and not c_ing.startswith("↳"):
+                new_item["_mista_raw"].append((c_ing, c_qty, c_unit))
 
             if new_item["price"]:
                 # Formato linha única (Bebidas, Adicionais, ou Combos em linha única)
@@ -636,20 +819,30 @@ def parse_filtered_tab_rows(
             if c_name.upper().startswith("TOTAL:"):
                 if c_price:
                     item_atual_ativo["price"] = format_price(c_price)
+                    if include_mista_composition and not item_atual_ativo["desc"]:
+                        mista_desc = _format_porcao_mista_desc(
+                            item_atual_ativo["name"], item_atual_ativo.get("_mista_raw", [])
+                        )
+                        if mista_desc:
+                            item_atual_ativo["desc"] = mista_desc
                     if include_ingredients and item_atual_ativo["ingredients"] and not item_atual_ativo["desc"]:
                         item_atual_ativo["desc"] = ", ".join(item_atual_ativo["ingredients"])
                     itens_aprovados.append(item_atual_ativo)
                 item_atual_ativo = None
-            elif include_ingredients and not is_arrow_subrow and c_ing:
-                lbl = _clean_ingredient_label(c_ing)
-                if lbl and lbl not in item_atual_ativo["ingredients"]:
-                    item_atual_ativo["ingredients"].append(lbl)
+            elif not is_arrow_subrow and c_ing:
+                if include_mista_composition:
+                    item_atual_ativo["_mista_raw"].append((c_ing, c_qty, c_unit))
+                if include_ingredients:
+                    lbl = _clean_ingredient_label(c_ing)
+                    if lbl and lbl not in item_atual_ativo["ingredients"]:
+                        item_atual_ativo["ingredients"].append(lbl)
 
     # Ordena pelo Nº Cardápio em ordem crescente (quando numérico)
     itens_aprovados.sort(key=lambda it: _extract_sort_key(it.get("num", ""), it.get("_order", 0)))
     for it in itens_aprovados:
         it.pop("_order", None)
         it.pop("ingredients", None)
+        it.pop("_mista_raw", None)
 
     return itens_aprovados
 
@@ -665,11 +858,13 @@ def _rebuild_filtered_section(
     sec_tag: str = "",
 ) -> tuple[list[dict], int, int, int, list[str]]:
     """
-    Reconstrói a lista de uma seção contendo SOMENTE os itens aprovados pelo filtro Cardápio='Sim',
-    preservando nomes/descrições personalizadas já existentes e reportando atualizações, adições e remoções.
+    Atualiza uma seção contendo SOMENTE os itens aprovados pelo filtro Cardápio='Sim',
+    preservando rigorosamente a ordem atual dos produtos e todas as edições manuais
+    (nome, descrição/ingredientes, grupo, etc.), atualizando apenas os preços e
+    adicionando itens genuinamente novos ao final da lista.
     """
-    new_list: list[dict] = []
-    matched_existing_indices: set[int] = set()
+    matched_by_existing_idx: dict[int, dict] = {}
+    unmatched_parsed: list[dict] = []
     updated_count = 0
     added_count = 0
     changes: list[str] = []
@@ -692,7 +887,7 @@ def _rebuild_filtered_section(
 
         matched_idx = None
         for idx, ex in enumerate(existing_items):
-            if idx in matched_existing_indices:
+            if idx in matched_by_existing_idx:
                 continue
             n_item = _norm(ex.get("name", ""))
             if n_item == norm_sheet or (target_norm and target_norm in n_item):
@@ -700,44 +895,57 @@ def _rebuild_filtered_section(
                 break
 
         if matched_idx is not None:
-            matched_existing_indices.add(matched_idx)
-            cloned = json.loads(json.dumps(existing_items[matched_idx]))
+            matched_by_existing_idx[matched_idx] = {
+                "price": formatted_price,
+            }
+        else:
+            unmatched_parsed.append({
+                "sheet_name": sheet_name,
+                "formatted_price": formatted_price,
+                "desc": desc,
+                "num": num,
+            })
+
+    # 1. Mantém os itens existentes aprovados exatamente na ordem em que já estavam no cardápio,
+    #    sem alterar nome, descrição ou outros campos editados pelo usuário.
+    new_list: list[dict] = []
+    removed_count = 0
+    for idx, ex in enumerate(existing_items):
+        if idx in matched_by_existing_idx:
+            cloned = json.loads(json.dumps(ex))
             old_price = cloned.get("price", "")
             old_name = cloned.get("name", "")
+            formatted_price = matched_by_existing_idx[idx]["price"]
             cloned["price"] = formatted_price
-            if has_num and num:
-                cloned["num"] = num
-            if desc and not price_only_desc and not cloned.get("desc"):
-                cloned["desc"] = desc
             new_list.append(cloned)
             if old_price != formatted_price:
                 updated_count += 1
                 changes.append(f"[{sec_tag}] {old_name}: {old_price} → {formatted_price}")
-        elif add_new_items:
-            clean_title = sheet_name
+        else:
+            removed_count += 1
+            changes.append(f"[{sec_tag}] - Oculto/removido (Cardápio≠Sim): {ex.get('name', '')}")
+
+    # 2. Acrescenta apenas itens novos (que não existiam no cardápio) ao final da seção.
+    if add_new_items:
+        for np_item in unmatched_parsed:
+            clean_title = np_item["sheet_name"]
             if clean_title.isupper() and sec_tag != "Combos da Arena":
                 clean_title = clean_title.title().replace("X-", "X Dog ").replace("Pf ", "PF ")
             if has_num:
                 new_entry = {
-                    "num": num or "00",
+                    "num": np_item["num"] or "00",
                     "name": clean_title,
-                    "price": formatted_price,
-                    "desc": "" if (price_only_desc and not desc) else desc,
+                    "price": np_item["formatted_price"],
+                    "desc": "" if (price_only_desc and not np_item["desc"]) else np_item["desc"],
                 }
             else:
                 new_entry = {
                     "name": clean_title,
-                    "price": formatted_price,
+                    "price": np_item["formatted_price"],
                 }
             new_list.append(new_entry)
             added_count += 1
-            changes.append(f"[{sec_tag}] + Novo na planilha: {clean_title} ({formatted_price})")
-
-    removed_count = 0
-    for idx, ex in enumerate(existing_items):
-        if idx not in matched_existing_indices:
-            removed_count += 1
-            changes.append(f"[{sec_tag}] - Oculto/removido (Cardápio≠Sim): {ex.get('name', '')}")
+            changes.append(f"[{sec_tag}] + Novo na planilha: {clean_title} ({np_item['formatted_price']})")
 
     return new_list, updated_count, added_count, removed_count, changes
 
@@ -771,8 +979,6 @@ def _match_and_upsert(section_list: list[dict], sheet_name: str, price: str, des
         old_price = matched_item.get("price", "")
         old_name = matched_item.get("name", "")
         matched_item["price"] = formatted_price
-        if desc and not price_only_desc and not matched_item.get("desc"):
-            matched_item["desc"] = desc
         if old_price != formatted_price:
             return ("updated", f"{old_name}: {old_price} → {formatted_price}")
         return ("unchanged", f"{old_name} mantido em {formatted_price}")
@@ -856,6 +1062,7 @@ def sync_from_tabs_dict(
                 ("mista_de_frango", "mista_de_frango"),
                 ("mista_de_alcatra", "mista_de_alcatra"),
                 ("mista_da_casa_carne", "mista_de_alcatra"),
+                ("mista_de_tilapia", "mista_de_tilapia"),
                 ("nuggets_500gr", "nuggets_500gr"),
                 ("nuggets_500g", "nuggets_500gr"),
                 ("tilapia_500g", "tilapia_500g"),
@@ -864,13 +1071,18 @@ def sync_from_tabs_dict(
                 ("isca_de_tilapia_1kg", "tilapia_1kg"),
             ]
             if _has_cardapio_column(rows):
-                parsed = parse_filtered_tab_rows(rows, include_ingredients=False)
+                parsed = parse_filtered_tab_rows(
+                    rows,
+                    include_ingredients=False,
+                    split_combo_desc=True,
+                    include_mista_composition=True,
+                )
                 checked_count += len(parsed)
                 new_list, u_cnt, a_cnt, r_cnt, sec_changes = _rebuild_filtered_section(
                     updated.get("porcoes", []),
                     parsed,
                     porcoes_aliases,
-                    price_only_desc=True,
+                    price_only_desc=False,
                     add_new_items=add_new_items,
                     has_num=True,
                     sec_tag="Porções",
@@ -888,22 +1100,40 @@ def sync_from_tabs_dict(
                 if has_total_rows:
                     has_num_col = "cardapio" in _norm(rows[0][0]) or "num" in _norm(rows[0][0]) or _norm(rows[0][0]) == "n"
                     idx_item = 1 if has_num_col else 0
+                    idx_ing = 2 if has_num_col else 1
+                    idx_unit = 3 if has_num_col else 2
+                    idx_qty = 4 if has_num_col else 3
                     idx_price = 7 if has_num_col else 6
                     current_porcao = ""
+                    current_raw_ings: list[tuple[str, str, str]] = []
                     for r in rows[1:]:
                         if not r:
                             continue
                         c_item = r[idx_item].strip() if len(r) > idx_item else ""
+                        c_ing = r[idx_ing].strip() if len(r) > idx_ing else ""
+                        c_unit = r[idx_unit].strip() if len(r) > idx_unit else ""
+                        c_qty = r[idx_qty].strip() if len(r) > idx_qty else ""
                         c_price = r[idx_price].strip() if len(r) > idx_price else ""
                         if c_item and not c_item.upper().startswith("TOTAL:"):
                             current_porcao = c_item
+                            current_raw_ings = []
+                            if c_ing:
+                                current_raw_ings.append((c_ing, c_qty, c_unit))
+                        elif not c_item and current_porcao and c_ing:
+                            current_raw_ings.append((c_ing, c_qty, c_unit))
                         elif c_item.upper().startswith("TOTAL:"):
                             p_title = current_porcao or c_item.split(":", 1)[-1].strip()
                             if c_price:
                                 checked_count += 1
                                 before_len = len(updated.get("porcoes", []))
+                                mista_desc = _format_porcao_mista_desc(p_title, current_raw_ings)
                                 status, msg = _match_and_upsert(
-                                    updated["porcoes"], p_title, c_price, "", porcoes_aliases, price_only_desc=True
+                                    updated["porcoes"],
+                                    p_title,
+                                    c_price,
+                                    mista_desc,
+                                    porcoes_aliases,
+                                    price_only_desc=not bool(mista_desc),
                                 )
                                 if status == "added" and not add_new_items:
                                     updated["porcoes"] = updated["porcoes"][:before_len]
@@ -914,6 +1144,7 @@ def sync_from_tabs_dict(
                                     added_count += 1
                                     changes.append(f"[Porções] {msg}")
                             current_porcao = ""
+                            current_raw_ings = []
 
     # --------------------------------------------------------------------------
     # B) ABA: Lanches (Dog Salsicha + X Dog Hambúrguer)
@@ -1398,10 +1629,24 @@ def sync_from_tabs_dict(
         if len(rows) > 1 and _has_cardapio_column(rows):
             sections_touched.add("Combos da Arena")
             combos_aliases = [
-                ("combo_x_burguer", "combo_x_burguer"),
-                ("combo_x_salada", "combo_x_salada"),
-                ("combo_x_bacon", "combo_x_bacon"),
-                ("combo_x_calabresa", "combo_x_calabresa"),
+                ("combo_duo_dog_simples", "combo_duo_dog_simples"),
+                ("combo_duo_dog_bacon", "combo_duo_dog_bacon"),
+                ("combo_duo_dog_calabresa", "combo_duo_dog_calabresa"),
+                ("combo_duo_dog_frango", "combo_duo_dog_frango"),
+                ("combo_duo_x_burguer", "combo_duo_x_dog_burguer"),
+                ("combo_duo_x_salada", "combo_duo_x_dog_salada"),
+                ("combo_duo_x_bacon", "combo_duo_x_dog_bacon"),
+                ("combo_duo_x_calabresa", "combo_duo_x_dog_calabresa"),
+                ("combo_duo_x_frango", "combo_duo_x_dog_frango"),
+                ("combo_dog_simples", "combo_dog_simples"),
+                ("combo_dog_bacon", "combo_dog_bacon"),
+                ("combo_dog_calabresa", "combo_dog_calabresa"),
+                ("combo_dog_frango", "combo_dog_frango"),
+                ("combo_x_burguer", "combo_x_dog_burguer"),
+                ("combo_x_salada", "combo_x_dog_salada"),
+                ("combo_x_bacon", "combo_x_dog_bacon"),
+                ("combo_x_calabresa", "combo_x_dog_calabresa"),
+                ("combo_x_frango", "combo_x_dog_frango"),
                 ("combo_dupla_arena", "combo_dupla_arena"),
                 ("combo_galera_pos_jogo", "combo_galera_pos_jogo"),
             ]
